@@ -11,6 +11,7 @@ import (
 
 	"github.com/sergeyslonimsky/gamedrop/internal/compat"
 	"github.com/sergeyslonimsky/gamedrop/internal/marker"
+	"github.com/sergeyslonimsky/gamedrop/internal/pathutil"
 	"github.com/sergeyslonimsky/gamedrop/internal/shortcut"
 	"github.com/sergeyslonimsky/gamedrop/internal/steam"
 )
@@ -295,8 +296,8 @@ func canRemoveGameDir(inst *steam.Install, dir, markerAt string, appID uint32) (
 		// holds files gamedrop never put anywhere.
 		return false, "the game was added with `add`, so gamedrop did not create this directory"
 	}
-	if !samePath(markerAt, dir) {
-		if !isWithin(dir, markerAt) {
+	if !pathutil.Same(markerAt, dir) {
+		if !pathutil.Within(dir, markerAt) {
 			return false, fmt.Sprintf("%s is in %s, outside the directory", marker.FileName, markerAt)
 		}
 		if m.Slug != filepath.Base(dir) {
@@ -307,9 +308,9 @@ func canRemoveGameDir(inst *steam.Install, dir, markerAt string, appID uint32) (
 
 	// Both sides resolved: gameRoot hands over a resolved path, while the
 	// library may be recorded through the /home → /var/home symlink.
-	clean := canonicalPath(dir)
+	clean := pathutil.Canonical(dir)
 	for _, lib := range inst.Libraries {
-		rel, err := filepath.Rel(canonicalPath(lib.Common()), clean)
+		rel, err := filepath.Rel(pathutil.Canonical(lib.Common()), clean)
 		if err != nil || rel == "." || strings.HasPrefix(rel, "..") {
 			continue
 		}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/sergeyslonimsky/gamedrop/internal/marker"
+	"github.com/sergeyslonimsky/gamedrop/internal/pathutil"
 	"github.com/sergeyslonimsky/gamedrop/internal/shortcut"
 	"github.com/sergeyslonimsky/gamedrop/internal/steam"
 )
@@ -111,7 +112,7 @@ func TestChooseExeHonoursFlag(t *testing.T) {
 	if err != nil {
 		t.Fatalf("chooseExe: %v", err)
 	}
-	if !samePath(got, want) {
+	if !pathutil.Same(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
@@ -147,46 +148,6 @@ func writeFile(t *testing.T, path string) error {
 		return err
 	}
 	return f.Close()
-}
-
-// On Fedora Atomic /home is a symlink to /var/home, so the same file reaches us
-// spelled two ways: Steam stores the resolved form in shortcuts.vdf, while a
-// path typed on the command line keeps whatever the shell expanded. Comparing
-// the strings made set-exe rewrite the entry to the value it already held and
-// warn about a directory change that never happened.
-func TestSamePathSeesThroughSymlinks(t *testing.T) {
-	t.Parallel()
-
-	base := t.TempDir()
-	real := filepath.Join(base, "var", "home", "user")
-	if err := os.MkdirAll(real, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	link := filepath.Join(base, "home")
-	if err := os.Symlink(filepath.Join(base, "var", "home"), link); err != nil {
-		t.Fatal(err)
-	}
-
-	exe := filepath.Join(real, "Game.exe")
-	if err := writeFile(t, exe); err != nil {
-		t.Fatal(err)
-	}
-	viaLink := filepath.Join(link, "user", "Game.exe")
-
-	if !samePath(exe, viaLink) {
-		t.Errorf("samePath(%q, %q) = false; the two spell the same file", exe, viaLink)
-	}
-	if !samePath(exe, exe) {
-		t.Error("a path is not equal to itself")
-	}
-	if samePath(exe, filepath.Join(real, "Other.exe")) {
-		t.Error("two different files compared equal")
-	}
-	// Paths that do not exist fall back to a textual comparison rather than
-	// reporting everything as equal.
-	if samePath(filepath.Join(base, "nope-a"), filepath.Join(base, "nope-b")) {
-		t.Error("two missing paths compared equal")
-	}
 }
 
 // Under a Steam library the game's root is exact: one directory per game
@@ -234,7 +195,7 @@ func TestGameRootUnderSteamLibrary(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if got := gameRoot(inst, tt.exe); !samePath(got, tt.want) {
+			if got := gameRoot(inst, tt.exe); !pathutil.Same(got, tt.want) {
 				t.Errorf("gameRoot = %q, want %q", got, tt.want)
 			}
 		})
@@ -265,7 +226,7 @@ func TestGameRootOutsideLibraryStaysPut(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got := gameRoot(inst, exe); !samePath(got, exeDir) {
+	if got := gameRoot(inst, exe); !pathutil.Same(got, exeDir) {
 		t.Errorf("gameRoot = %q, want the executable's own directory %q", got, exeDir)
 	}
 }

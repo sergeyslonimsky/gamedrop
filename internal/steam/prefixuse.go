@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"github.com/sergeyslonimsky/gamedrop/internal/pathutil"
 )
 
 // PrefixUser reports a live process that runs inside the given compatdata
@@ -25,7 +27,7 @@ func PrefixUser(compatData string) (int, bool) {
 }
 
 func prefixUser(procDir, compatData string) (int, bool) {
-	want := canonical(compatData)
+	want := pathutil.Canonical(compatData)
 
 	entries, err := os.ReadDir(procDir)
 	if err != nil {
@@ -42,7 +44,7 @@ func prefixUser(procDir, compatData string) (int, bool) {
 		if err != nil {
 			continue
 		}
-		if v, ok := envValue(env, "STEAM_COMPAT_DATA_PATH"); ok && canonical(v) == want {
+		if v, ok := envValue(env, "STEAM_COMPAT_DATA_PATH"); ok && pathutil.Canonical(v) == want {
 			return pid, true
 		}
 	}
@@ -58,13 +60,4 @@ func envValue(environ []byte, name string) (string, bool) {
 		}
 	}
 	return "", false
-}
-
-// canonical spells a path one way: Steam stores resolved paths, while ours may
-// come through the /home → /var/home symlink of Fedora Atomic.
-func canonical(path string) string {
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		return resolved
-	}
-	return filepath.Clean(path)
 }

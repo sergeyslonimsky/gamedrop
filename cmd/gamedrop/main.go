@@ -20,6 +20,7 @@ import (
 	"github.com/sergeyslonimsky/gamedrop/internal/compat"
 	"github.com/sergeyslonimsky/gamedrop/internal/installer"
 	"github.com/sergeyslonimsky/gamedrop/internal/marker"
+	"github.com/sergeyslonimsky/gamedrop/internal/pathutil"
 	"github.com/sergeyslonimsky/gamedrop/internal/rollback"
 	"github.com/sergeyslonimsky/gamedrop/internal/scan"
 	"github.com/sergeyslonimsky/gamedrop/internal/shortcut"
@@ -685,30 +686,6 @@ func askForExe() (string, error) {
 	return resolveExe(manual)
 }
 
-// samePath reports whether two paths name the same file once symlinks are
-// resolved.
-//
-// Textual comparison is not enough: on Fedora Atomic /home is a symlink to
-// /var/home, so the same file arrives spelled two ways — Steam stores the
-// resolved form in shortcuts.vdf, while a path typed on the command line keeps
-// whatever the shell expanded. Comparing the strings made the tool rewrite
-// shortcuts.vdf to the value it already held, and warn about a directory change
-// that never happened.
-func samePath(a, b string) bool {
-	if a == b {
-		return true
-	}
-	ra, err := filepath.EvalSymlinks(a)
-	if err != nil {
-		ra = filepath.Clean(a)
-	}
-	rb, err := filepath.EvalSymlinks(b)
-	if err != nil {
-		rb = filepath.Clean(b)
-	}
-	return ra == rb
-}
-
 // reportDeps prints the dependency hint.
 //
 // The installer's own output is the primary source: InnoSetup deletes the
@@ -816,34 +793,10 @@ func buildMarker(prevDir string, addOnly bool, appID uint32, name, slug, proton,
 // and the user typed the real path — keeps the marker next to it: the install
 // directory is then not where the game is.
 func markerHome(installDir, gameExe string) string {
-	if isWithin(installDir, gameExe) {
+	if pathutil.Within(installDir, gameExe) {
 		return installDir
 	}
 	return filepath.Dir(gameExe)
-}
-
-// isWithin reports whether path is dir itself or lies below it, with symlinks
-// resolved on both sides (/home → /var/home on Fedora Atomic).
-func isWithin(dir, path string) bool {
-	rel, err := filepath.Rel(canonicalPath(dir), canonicalPath(path))
-	if err != nil {
-		return false
-	}
-	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
-}
-
-// canonicalPath resolves symlinks. A path that does not exist yet keeps its
-// last element and has its parent resolved instead, so it still compares
-// equal to a resolved spelling of the same place.
-func canonicalPath(p string) string {
-	p = filepath.Clean(p)
-	if r, err := filepath.EvalSymlinks(p); err == nil {
-		return r
-	}
-	if parent := filepath.Dir(p); parent != p {
-		return filepath.Join(canonicalPath(parent), filepath.Base(p))
-	}
-	return p
 }
 
 func ask(prompt, def string) string {

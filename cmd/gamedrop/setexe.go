@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/sergeyslonimsky/gamedrop/internal/marker"
+	"github.com/sergeyslonimsky/gamedrop/internal/pathutil"
 	"github.com/sergeyslonimsky/gamedrop/internal/scan"
 	"github.com/sergeyslonimsky/gamedrop/internal/shortcut"
 	"github.com/sergeyslonimsky/gamedrop/internal/steam"
@@ -82,7 +83,7 @@ func cmdSetExe(args []string) error {
 	gameDir := gameRoot(inst, target.ExePath)
 	fmt.Printf("%s (appid %d)\n", target.Name, target.AppID)
 	fmt.Printf("current: %s\n", target.ExePath)
-	if !samePath(gameDir, filepath.Dir(target.ExePath)) {
+	if !pathutil.Same(gameDir, filepath.Dir(target.ExePath)) {
 		fmt.Printf("looking through: %s\n", gameDir)
 	}
 	fmt.Println()
@@ -94,7 +95,7 @@ func cmdSetExe(args []string) error {
 	// Compare resolved paths: on Fedora Atomic /home is a symlink to /var/home,
 	// so the same file reaches us spelled two ways depending on whether it came
 	// from the shortcut (which Steam stores resolved) or from a flag.
-	if samePath(newExe, target.ExePath) {
+	if pathutil.Same(newExe, target.ExePath) {
 		fmt.Println("That is already the executable in use; nothing to do.")
 		return nil
 	}
@@ -102,7 +103,7 @@ func cmdSetExe(args []string) error {
 	// A different directory means the prefix, the marker and the game files no
 	// longer belong together. Allowed, because the user may be fixing a move,
 	// but never silently.
-	if newDir := filepath.Dir(newExe); !samePath(newDir, gameDir) {
+	if newDir := filepath.Dir(newExe); !pathutil.Same(newDir, gameDir) {
 		fmt.Printf("note: the new executable is in another directory\n")
 		fmt.Printf("      %s\n", newDir)
 		if marker.Exists(gameDir) {
@@ -187,16 +188,9 @@ func chooseGame(list []shortcut.Shortcut, query string, o opts) (shortcut.Shortc
 // directory.
 func gameRoot(inst *steam.Install, exePath string) string {
 	dir := filepath.Dir(exePath)
-
-	resolved, err := filepath.EvalSymlinks(exePath)
-	if err != nil {
-		resolved = exePath
-	}
+	resolved := pathutil.Canonical(exePath)
 	for _, lib := range inst.Libraries {
-		common, err := filepath.EvalSymlinks(lib.Common())
-		if err != nil {
-			common = filepath.Clean(lib.Common())
-		}
+		common := pathutil.Canonical(lib.Common())
 		rel, err := filepath.Rel(common, resolved)
 		if err != nil || rel == "." || strings.HasPrefix(rel, "..") {
 			continue

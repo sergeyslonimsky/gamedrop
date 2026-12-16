@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/sergeyslonimsky/gamedrop/internal/marker"
+	"github.com/sergeyslonimsky/gamedrop/internal/pathutil"
 	"github.com/sergeyslonimsky/gamedrop/internal/steam"
 )
 
@@ -40,7 +41,7 @@ func TestParsePatchArgs(t *testing.T) {
 		if po.game != "Torchlight II" {
 			t.Errorf("game = %q", po.game)
 		}
-		if len(setups) != 2 || !samePath(setups[0], dlc1) || !samePath(setups[1], dlc2) {
+		if len(setups) != 2 || !pathutil.Same(setups[0], dlc1) || !pathutil.Same(setups[1], dlc2) {
 			t.Errorf("setups = %v, want the two files in order", setups)
 		}
 	})
@@ -245,7 +246,7 @@ func TestMarkerDir(t *testing.T) {
 		writeTestFile(t, marker.Path(dir), "{}")
 		t.Cleanup(func() { _ = os.Remove(marker.Path(dir)) })
 
-		if got, ok := markerDir(inst, exe); !ok || !samePath(got, dir) {
+		if got, ok := markerDir(inst, exe); !ok || !pathutil.Same(got, dir) {
 			t.Errorf("markerDir = %q, %v; want %q", got, ok, dir)
 		}
 	})
@@ -254,7 +255,7 @@ func TestMarkerDir(t *testing.T) {
 		writeTestFile(t, marker.Path(game), "{}")
 		t.Cleanup(func() { _ = os.Remove(marker.Path(game)) })
 
-		if got, ok := markerDir(inst, exe); !ok || !samePath(got, game) {
+		if got, ok := markerDir(inst, exe); !ok || !pathutil.Same(got, game) {
 			t.Errorf("markerDir = %q, %v; want %q", got, ok, game)
 		}
 	})
@@ -268,7 +269,7 @@ func TestMarkerDir(t *testing.T) {
 			_ = os.Remove(marker.Path(filepath.Dir(exe)))
 		})
 
-		if got, ok := markerDir(inst, exe); !ok || !samePath(got, game) {
+		if got, ok := markerDir(inst, exe); !ok || !pathutil.Same(got, game) {
 			t.Errorf("markerDir = %q, %v; want the root %q", got, ok, game)
 		}
 	})
@@ -295,7 +296,7 @@ func TestMarkerHome(t *testing.T) {
 		{"exe in a sibling with a longer name", sibling, filepath.Dir(sibling)},
 	}
 	for _, tt := range tests {
-		if got := markerHome(install, tt.exe); !samePath(got, tt.want) {
+		if got := markerHome(install, tt.exe); !pathutil.Same(got, tt.want) {
 			t.Errorf("%s: markerHome = %q, want %q", tt.name, got, tt.want)
 		}
 	}
