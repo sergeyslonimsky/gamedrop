@@ -41,17 +41,27 @@ gamedrop does the manual route for you, in one prefix: the one Steam uses.
 
 ## Install
 
-Download the archive for your architecture from the
-[latest release](https://github.com/sergeyslonimsky/gamedrop/releases/latest)
-and put the binary somewhere in `PATH`:
+One command downloads the latest release for your machine and puts it in
+`~/.local/bin`:
 
 ```sh
-tar xzf gamedrop_*_linux_amd64.tar.gz gamedrop
-install -m 755 gamedrop ~/.local/bin/
+mkdir -p ~/.local/bin && curl -fsSL "https://github.com/sergeyslonimsky/gamedrop/releases/latest/download/gamedrop_linux_$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/').tar.gz" | tar xz -C ~/.local/bin gamedrop
 ```
 
-The binary is static, so it runs on immutable systems such as Bazzite and
-SteamOS without installing anything else.
+Run the same command again to update. Check it with `gamedrop version`.
+
+`~/.local/bin` is in `PATH` on Bazzite, SteamOS, Fedora and Ubuntu. If the
+shell says `gamedrop: command not found`, add it:
+
+```sh
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
+```
+
+The binary is static, so it runs on immutable systems without installing
+anything else and needs no root. To remove it: `rm ~/.local/bin/gamedrop`.
+
+Archives for each version, with checksums, are on the
+[releases page](https://github.com/sergeyslonimsky/gamedrop/releases).
 
 Or build it with Go:
 

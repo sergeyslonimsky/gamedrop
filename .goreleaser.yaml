@@ -33,7 +33,11 @@ archives:
   - id: gamedrop
     formats:
       - tar.gz
-    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    # No version in the name: then
+    # https://github.com/<repo>/releases/latest/download/gamedrop_linux_amd64.tar.gz
+    # always points at the newest release, and the README's one-line install
+    # never needs to know which one that is.
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
     files:
       - README.md
       - LICENSE
