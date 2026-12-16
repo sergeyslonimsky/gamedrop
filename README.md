@@ -48,7 +48,8 @@ One command downloads the latest release for your machine and puts it in
 mkdir -p ~/.local/bin && curl -fsSL "https://github.com/sergeyslonimsky/gamedrop/releases/latest/download/gamedrop_linux_$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/').tar.gz" | tar xz -C ~/.local/bin gamedrop
 ```
 
-Run the same command again to update. Check it with `gamedrop version`.
+To update later, run `gamedrop self-update` (or the same command again). Check
+the version with `gamedrop version`.
 
 `~/.local/bin` is in `PATH` on Bazzite, SteamOS, Fedora and Ubuntu. If the
 shell says `gamedrop: command not found`, add it:
@@ -88,6 +89,7 @@ examples, and `gamedrop help <command>` prints the same.
 | `set-exe [flags]` | point a shortcut at a different executable |
 | `patch [flags] <setup.exe>...` | install a patch or DLC into an installed game |
 | `run [flags] [<program.exe>]` | run a game's launcher, settings tool or uninstaller in its prefix |
+| `self-update` | replace gamedrop with the newest release |
 | `version` | print the version |
 
 Commands that act on a game already in the library — `info`, `remove`,

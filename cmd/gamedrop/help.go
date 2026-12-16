@@ -318,6 +318,27 @@ sessions on one prefix break it. Steam may stay open; nothing is written to it.`
 				"gamedrop run -game \"Torchlight II\" ModLauncher.exe -- -nolauncher",
 			},
 		},
+		{
+			name:    "self-update",
+			usage:   "gamedrop self-update [flags]",
+			summary: "replace gamedrop with the newest release",
+			bind:    func(fs *flag.FlagSet) { new(selfUpdateOpts).bind(fs) },
+			run:     cmdSelfUpdate,
+			long: `Downloads the newest release from GitHub and puts it in place of the gamedrop
+that is running, wherever that was installed — ~/.local/bin or anywhere else.
+
+The archive is checked against the release's checksums.txt before anything is
+replaced, and the replacement is atomic: a temporary file beside the binary,
+then a rename. An interrupted update leaves the old binary as it was.
+
+A build made from source reports itself as "dev" and has no release to compare
+with, so it is replaced only with -force. A gamedrop a package manager installed
+into a system directory is not writable; update it the way it was installed.`,
+			examples: []string{
+				"gamedrop self-update",
+				"gamedrop self-update -check",
+			},
+		},
 	}
 }
 
@@ -349,12 +370,12 @@ Flags go before the arguments.
 Commands:
 `)
 	for _, c := range commands() {
-		fmt.Fprintf(&b, "  %-9s %s\n", c.name, c.summary)
+		fmt.Fprintf(&b, "  %-12s %s\n", c.name, c.summary)
 	}
 
 	b.WriteString(`
-  help      show this text, or ` + "`gamedrop help <command>`" + ` for one command
-  version   print the version
+  help         show this text, or ` + "`gamedrop help <command>`" + ` for one command
+  version      print the version
 
 Where things go:
 

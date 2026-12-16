@@ -2,7 +2,7 @@
 // straight into a Steam prefix and adds it to the library as a non-Steam game.
 //
 // One file per command (install.go, list.go, info.go, remove.go, setexe.go,
-// patch.go, run.go);
+// patch.go, run.go, selfupdate.go);
 // what they share lives in session.go (the Steam installation and the chosen
 // game), args.go (flags), prompt.go (talking to the user) and paths.go.
 package main
