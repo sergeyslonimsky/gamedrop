@@ -10,7 +10,7 @@ func TestMake(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]string{
-		// The examples from §5.2 of SPEC.md.
+		// Real game titles: punctuation, roman numerals, colons.
 		"Deus Ex":                             "deus_ex",
 		"The Elder Scrolls III: Morrowind":    "the_elder_scrolls_iii_morrowind",
 		"S.T.A.L.K.E.R.: Shadow of Chernobyl": "s_t_a_l_k_e_r_shadow_of_chernobyl",

@@ -133,7 +133,7 @@ func TestParseTextHandlesComments(t *testing.T) {
 
 	// The internal name is the third-level key. The directory name will not do:
 	// on the live machine the directory UMU-Proton-10.0-4 declares itself as
-	// UMU-Proton-10.0-4-proton. See §5.6 of SPEC.md.
+	// UMU-Proton-10.0-4-proton.
 	if name := tools.Entries[0].Key; name != "GE-Proton11-6-x86_64" {
 		t.Errorf("internal name %q, want GE-Proton11-6-x86_64", name)
 	}
@@ -208,7 +208,7 @@ func TestParseTextSyntax(t *testing.T) {
 	}
 }
 
-// The scenario from §5.6: append CompatToolMapping to config.vdf without
+// The install scenario: append CompatToolMapping to config.vdf without
 // touching anything else.
 func TestEnsurePathCreatesMissingLevels(t *testing.T) {
 	t.Parallel()

@@ -21,7 +21,8 @@ func readFixture(t *testing.T) []byte {
 	return data
 }
 
-// TestRoundTripIsByteIdentical is acceptance criterion 3 from SPEC.md.
+// TestRoundTripIsByteIdentical checks that reading and writing back a file
+// changes no byte: anything gamedrop does not touch must stay as Steam wrote it.
 func TestRoundTripIsByteIdentical(t *testing.T) {
 	t.Parallel()
 
@@ -91,7 +92,7 @@ func TestReadBinaryStructure(t *testing.T) {
 	}
 
 	// Exe is quoted; StartDir is not, but ends with a slash. That is exactly
-	// how Steam writes them — see §6.1 of SPEC.md.
+	// how Steam writes them.
 	exe, _ := first.Map.Lookup("Exe")
 	if !bytes.HasPrefix([]byte(exe.Str), []byte(`"`)) || !bytes.HasSuffix([]byte(exe.Str), []byte(`"`)) {
 		t.Errorf("Exe should be quoted, got %q", exe.Str)

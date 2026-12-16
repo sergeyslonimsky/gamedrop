@@ -230,9 +230,6 @@ go test -race ./...
 golangci-lint run ./...
 ```
 
-`SPEC.md` (in Russian) holds the design notes: why things are done the way they
-are, and what was tried on a live machine and did not work.
-
 Releases are built by [GoReleaser](https://goreleaser.com) when a `v*` tag is
 pushed:
 
