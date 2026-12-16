@@ -73,14 +73,19 @@ examples, and `gamedrop help <command>` prints the same.
 | `install [flags] <setup.exe>` | install a game from its Windows setup program |
 | `add [flags] <game.exe>` | add a game that is already on disk (portable, copied from Windows) |
 | `list` | list the non-Steam shortcuts |
+| `info [flags]` | show everything about one game |
 | `remove [flags]` | remove a shortcut, and optionally the prefix and the files |
 | `set-exe [flags]` | point a shortcut at a different executable |
 | `patch [flags] <setup.exe>...` | install a patch or DLC into an installed game |
 | `version` | print the version |
 
-Commands that act on a game already in the library — `remove`, `set-exe`,
-`patch` — take it as `-game <appid|name>`. Leave it out and a list to choose
-from opens. `gamedrop list` shows the appids.
+Commands that act on a game already in the library — `info`, `remove`,
+`set-exe`, `patch` — take it as `-game <appid|name>`. Leave it out and a list
+to choose from opens. `gamedrop list` shows the appids.
+
+gamedrop keeps no list of games of its own: `list` and `info` read Steam's
+files and the `.gamedrop.json` in each game's directory, so they cannot drift
+from what is actually there.
 
 ### Install a game
 
@@ -130,6 +135,7 @@ game uses. The game must not be running; Steam may stay open. `list` shows
 ```sh
 gamedrop add -name "Quake" ~/Games/quake/quake.exe    # a game already on disk
 gamedrop list
+gamedrop info -game "Torchlight II"                   # paths, sizes, Proton, DLC
 gamedrop set-exe -game "Hotline Miami"                # picked the wrong exe?
 gamedrop remove -game "Torchlight II"                 # the shortcut only
 gamedrop remove -all -game "Torchlight II"            # shortcut, prefix and files

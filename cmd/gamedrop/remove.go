@@ -264,28 +264,3 @@ func canRemoveGameDir(inst *steam.Install, dir, markerAt string, appID uint32) (
 	}
 	return false, "directory is not under steamapps/common"
 }
-
-// dirSize reports a directory's size in whichever unit keeps it readable. A
-// shader cache measured in gigabytes reads as "0.0 GB", which tells the user
-// nothing about what they are agreeing to delete.
-func dirSize(dir string) string {
-	var total int64
-	err := filepath.Walk(dir, func(_ string, info os.FileInfo, err error) error {
-		if err == nil && info != nil && !info.IsDir() {
-			total += info.Size()
-		}
-		return nil
-	})
-	if err != nil || total == 0 {
-		return ""
-	}
-
-	switch {
-	case total >= 1<<30:
-		return fmt.Sprintf("(%.1f GB)", float64(total)/(1<<30))
-	case total >= 1<<20:
-		return fmt.Sprintf("(%.0f MB)", float64(total)/(1<<20))
-	default:
-		return fmt.Sprintf("(%.0f KB)", float64(total)/(1<<10))
-	}
-}

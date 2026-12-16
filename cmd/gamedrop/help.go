@@ -128,6 +128,33 @@ nothing points at, and the marker is the only thing that still knows what it is.
 Reading does not need Steam to be closed.`,
 		},
 		{
+			name:    "info",
+			usage:   "gamedrop info [flags]",
+			summary: "show everything about one game",
+			bind:    func(fs *flag.FlagSet) { new(infoOpts).bind(fs) },
+			run:     cmdInfo,
+			long: `Shows one game in full: the executable its shortcut launches, the game's
+directory and the prefix with their sizes, the Proton build Steam starts it with,
+and — for a game gamedrop manages — where it came from and the patches and DLC
+installed on top, with dates.
+
+Everything is read from where it already lives: the shortcut and the Proton
+assignment in Steam's files, the directories on disk, the .gamedrop.json marker
+in the game's directory. gamedrop keeps no list of its own that could drift
+from them.
+
+It also points out what would keep the game from starting: an executable that
+is gone, a Proton build that is assigned but not installed (Steam then starts
+the game without Proton, silently), a prefix in use by a running game.
+
+The game is named with -game, by appid or by title; without it the shortcuts
+are listed to choose from. Reading does not need Steam to be closed.`,
+			examples: []string{
+				"gamedrop info",
+				"gamedrop info -game \"Torchlight II\"",
+			},
+		},
+		{
 			name:    "remove",
 			usage:   "gamedrop remove [flags]",
 			summary: "remove a shortcut, and optionally the prefix and the files",
@@ -313,8 +340,9 @@ rewrites shortcuts.vdf from memory on exit, so a write into a running client is
 lost. Every write is preceded by a copy of the file into
 ~/.local/share/gamedrop/backups/; the last 20 copies of each file are kept.
 
-Commands that act on a game already in the library — remove, set-exe, patch —
-take it as -game <appid|name>. Without -game they show a list to choose from.
+Commands that act on a game already in the library — info, remove, set-exe,
+patch — take it as -game <appid|name>. Without -game they show a list to
+choose from.
 ` + "`gamedrop list`" + ` shows the appids.
 
 Run any command with -h for its flags and examples.

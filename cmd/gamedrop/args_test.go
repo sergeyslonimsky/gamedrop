@@ -10,7 +10,7 @@ import (
 func TestGameFlagEverywhere(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range []string{"remove", "set-exe", "patch"} {
+	for _, name := range []string{"info", "remove", "set-exe", "patch"} {
 		c, ok := lookupCommand(name)
 		if !ok {
 			t.Fatalf("no command %q", name)

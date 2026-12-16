@@ -74,6 +74,9 @@ $ gamedrop install setup_deus_ex_1.2.exe
 - `gamedrop add <game.exe>` — только добавить уже установленную/распакованную игру
   (portable, перенесённая с Windows). Пропускает шаги установки
 - `gamedrop list` — показать сторонние ярлыки, созданные утилитой
+- `gamedrop info [-game <appid|имя>]` — всё об одной игре: exe, каталог и префикс с
+  размерами, назначенный Proton (и не установлен ли он), откуда игра и список
+  DLC/патчей. Только чтение, собирается из файлов Steam и маркера
 - `gamedrop remove [-game <appid|имя>]` — убрать ярлык и (с подтверждением) префикс
 - `gamedrop set-exe [-game <appid|имя>]` — переключить ярлык на другой exe, не меняя `appid`
 - `gamedrop patch [-game <appid|имя>] <setup.exe>...` — поставить патч или DLC в
