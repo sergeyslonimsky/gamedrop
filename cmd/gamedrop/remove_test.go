@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/sergeyslonimsky/gamedrop/internal/marker"
-	"github.com/sergeyslonimsky/gamedrop/internal/shortcut"
 	"github.com/sergeyslonimsky/gamedrop/internal/steam"
 )
 
@@ -144,40 +143,6 @@ func TestCanRemoveGameDirRefusesSteamOwnedDir(t *testing.T) {
 	}
 	if !strings.Contains(why, "221680") {
 		t.Errorf("reason does not name the owner: %s", why)
-	}
-}
-
-func TestFindShortcut(t *testing.T) {
-	t.Parallel()
-
-	list := []shortcut.Shortcut{
-		{AppID: 3980212092, Name: "Torchlight II"},
-		{AppID: 2157762690, Name: "Dark Souls III"},
-		{AppID: 111, Name: "Torchlight"},
-	}
-
-	if s, err := findShortcut(list, "3980212092"); err != nil || s.Name != "Torchlight II" {
-		t.Errorf("by appid: %+v %v", s, err)
-	}
-	// An exact name wins over partial matches.
-	if s, err := findShortcut(list, "Torchlight"); err != nil || s.AppID != 111 {
-		t.Errorf("exact name: %+v %v", s, err)
-	}
-	if s, err := findShortcut(list, "dark souls"); err != nil || s.AppID != 2157762690 {
-		t.Errorf("case-insensitive substring: %+v %v", s, err)
-	}
-
-	// "torch" is inside both Torchlight entries and exactly equal to neither.
-	_, err := findShortcut(list, "torch")
-	if err == nil {
-		t.Fatal("ambiguous query accepted; it should ask for an appid")
-	}
-	if !strings.Contains(err.Error(), "3980212092") || !strings.Contains(err.Error(), "111") {
-		t.Errorf("error does not list both candidates: %v", err)
-	}
-
-	if _, err := findShortcut(list, "no such game"); err == nil {
-		t.Error("found a game that does not exist")
 	}
 }
 

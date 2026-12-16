@@ -585,9 +585,15 @@ Steam ROM Manager / BoilR.
 ## 7. Структура проекта
 
 ```
-cmd/gamedrop/         main, разбор команд
-internal/steam/       поиск установки, userdata, библиотеки, appmanifest, список Proton
-internal/vdf/         бинарный и текстовый VDF: чтение и запись
+cmd/gamedrop/         по файлу на команду (install, list, remove, setexe, patch) +
+                      session.go (установка Steam, аккаунт, shortcuts.vdf, выбранная
+                      игра и её каталоги), args.go, prompt.go, paths.go, help.go
+internal/steam/       поиск установки, userdata, библиотеки, appmanifest, список Proton,
+                      процесс в префиксе (PrefixUser)
+internal/vdf/         бинарный и текстовый VDF: чтение и запись; Map.Get[T] —
+                      типизированное чтение (generic method), Map.Maps — итератор
+internal/pathutil/    сравнение путей с учётом симлинков (/home → /var/home)
+internal/marker/      .gamedrop.json: что установил gamedrop, список патчей
 internal/shortcut/    сборка записи, appid, правка Exe/StartDir
 internal/compat/      CompatToolMapping в config.vdf
 internal/installer/   запуск через umu-run, VERSIONINFO, детект типа установщика
@@ -611,7 +617,7 @@ internal/atomicfile/  бэкап и атомарная запись файлов
 > `/dev/null` — тоже символьное устройство, поэтому `cmd < /dev/null` проходит
 > такую проверку, а bubbletea потом падает с «could not open a new TTY».
 
-Зависимости: `bubbletea`, `bubbles/textinput`, `lipgloss`, `mattn/go-isatty`,
+Зависимости: `charm.land/bubbletea/v2`, `charm.land/bubbles/v2` (textinput), `charm.land/lipgloss/v2`, `mattn/go-isatty`,
 `golang.org/x/text` (нормализация для слага), буфер обмена через `wl-copy`/`xclip`.
 VDF и разбор VERSIONINFO — свои пакеты, без внешних зависимостей.
 Прирост бинарника от TUI — с 2.5 до 3.7 МБ.
