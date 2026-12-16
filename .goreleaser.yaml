@@ -1,0 +1,55 @@
+# GoReleaser config: https://goreleaser.com/customization/
+# Check locally with `goreleaser check` and `goreleaser release --snapshot --clean`.
+version: 2
+
+project_name: gamedrop
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: gamedrop
+    main: ./cmd/gamedrop
+    binary: gamedrop
+    # Static binary: no libc dependency, runs on any distro including
+    # immutable ones (Bazzite, SteamOS) without installing anything.
+    env:
+      - CGO_ENABLED=0
+    # Linux only: Steam's compatdata, Proton and umu are Linux things.
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    # Reproducible: the file times come from the commit, not the build machine.
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: gamedrop
+    formats:
+      - tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^ci:"
+      - "^chore:"
+
+release:
+  # A tag like v0.3.0-rc1 is published as a pre-release.
+  prerelease: auto

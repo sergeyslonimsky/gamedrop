@@ -1,0 +1,200 @@
+# gamedrop
+
+[![CI](https://github.com/sergeyslonimsky/gamedrop/actions/workflows/ci.yml/badge.svg)](https://github.com/sergeyslonimsky/gamedrop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/sergeyslonimsky/gamedrop)](https://github.com/sergeyslonimsky/gamedrop/releases/latest)
+
+Install Windows games from an ordinary `setup.exe` — GOG and the like — straight
+into Steam on Linux.
+
+gamedrop runs the installer in a Steam Proton prefix, puts the game next to your
+other Steam games and adds it to the library as a non-Steam game. The game then
+starts from Steam directly, through Proton, so Steam Input, the overlay and the
+play-time counter all work.
+
+```
+$ gamedrop install ~/Downloads/setup_deus_ex_goty.exe
+```
+
+## Why
+
+The usual routes each leave something behind:
+
+- **Lutris** gives every game its own wine prefix. Launch the game from Steam
+  later and Steam makes a second prefix; whatever went into the first one —
+  vcredist, .NET, saves — stays behind.
+- **Heroic** adds a `heroic://` launcher link to Steam instead of the game. The
+  wrapper process exits at once, so Steam Input and the overlay do not work and
+  Steam may consider the game closed a second after it starts.
+- **By hand** it works — add the installer as a non-Steam game, install, switch
+  the shortcut to the game's exe — but that is five steps and two Steam restarts.
+
+gamedrop does the manual route for you, in one prefix: the one Steam uses.
+
+## Requirements
+
+- Linux with Steam installed natively (not the Flatpak)
+- [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher):
+  `umu-run` in `PATH`. It ships with Bazzite and is packaged for most distros.
+- A Proton build: official Proton from Steam, or a custom one such as GE-Proton
+  in `compatibilitytools.d`
+- Optional: `wl-copy` or `xclip`, so the install path lands on the clipboard
+
+## Install
+
+Download the archive for your architecture from the
+[latest release](https://github.com/sergeyslonimsky/gamedrop/releases/latest)
+and put the binary somewhere in `PATH`:
+
+```sh
+tar xzf gamedrop_*_linux_amd64.tar.gz gamedrop
+install -m 755 gamedrop ~/.local/bin/
+```
+
+The binary is static, so it runs on immutable systems such as Bazzite and
+SteamOS without installing anything else.
+
+Or build it with Go:
+
+```sh
+go install github.com/sergeyslonimsky/gamedrop/cmd/gamedrop@latest
+```
+
+## Usage
+
+```
+gamedrop <command> [flags] [arguments]
+```
+
+Flags go before the arguments. Every command has `-h` with its flags and
+examples, and `gamedrop help <command>` prints the same.
+
+| Command | What it does |
+|---|---|
+| `install [flags] <setup.exe>` | install a game from its Windows setup program |
+| `add [flags] <game.exe>` | add a game that is already on disk (portable, copied from Windows) |
+| `list` | list the non-Steam shortcuts |
+| `remove [flags]` | remove a shortcut, and optionally the prefix and the files |
+| `set-exe [flags]` | point a shortcut at a different executable |
+| `patch [flags] <setup.exe>...` | install a patch or DLC into an installed game |
+| `version` | print the version |
+
+Commands that act on a game already in the library — `remove`, `set-exe`,
+`patch` — take it as `-game <appid|name>`. Leave it out and a list to choose
+from opens. `gamedrop list` shows the appids.
+
+### Install a game
+
+```sh
+gamedrop install ~/Downloads/setup_torchlight_ii.exe
+```
+
+A form asks for the name (read from the installer when it can be), the Steam
+library, the directory and the Proton build. Then:
+
+1. the prefix is created in `steamapps/compatdata/<appid>`;
+2. the installer runs with its own window. The install path is printed and put
+   on the clipboard; for InnoSetup installers it is also filled in for you —
+   check that the wizard shows it;
+3. you pick the game's executable from what was installed;
+4. the shortcut and the Proton assignment are written to Steam.
+
+Steam has to be closed for the last step, and gamedrop waits for you to close
+it. If the install fails or you interrupt it, whatever it created is offered
+for removal.
+
+Without a terminal, or with `-yes`, nothing is asked: the name comes from
+`-name` or the installer, the Proton build from `-proton` or the newest stable
+one.
+
+```sh
+gamedrop install -dry-run ~/Downloads/setup.exe          # show the plan only
+gamedrop install -yes -name "Deus Ex GOTY" -proton proton_11 ~/Downloads/setup.exe
+```
+
+### DLC and patches
+
+GOG ships DLC and patches as separate setup programs. They find the game
+through the registry of the prefix it was installed into, so they have to run
+in that same prefix — which is what `patch` does:
+
+```sh
+gamedrop patch -game "Torchlight II" ~/Downloads/setup_torchlight_ii_dlc_*.exe
+```
+
+Several setup programs run one after another. The Proton build is the one the
+game uses. The game must not be running; Steam may stay open. `list` shows
+`+N` next to a game with N patches or DLC installed.
+
+### Other commands
+
+```sh
+gamedrop add -name "Quake" ~/Games/quake/quake.exe    # a game already on disk
+gamedrop list
+gamedrop set-exe -game "Hotline Miami"                # picked the wrong exe?
+gamedrop remove -game "Torchlight II"                 # the shortcut only
+gamedrop remove -all -game "Torchlight II"            # shortcut, prefix and files
+```
+
+## Where things go
+
+```
+<library>/steamapps/common/<slug>/                 the game's files
+<library>/steamapps/common/<slug>/.gamedrop.json   marks what gamedrop installed
+<steam>/steamapps/compatdata/<appid>/              the Proton prefix
+```
+
+The game lives outside the prefix on purpose. The standard fix for Proton
+trouble is to delete `compatdata/<appid>` and let Proton build a fresh one;
+that should cost the prefix, not the game. Saves are in the prefix, under
+`drive_c/users/steamuser`.
+
+`.gamedrop.json` records the appid, the installer and any patches. It is what
+`remove -files` needs before it deletes a game directory: gamedrop never
+deletes a directory it cannot prove it created.
+
+## Safety
+
+gamedrop edits two of Steam's files: `userdata/<id>/config/shortcuts.vdf` and
+`config/config.vdf`.
+
+- **Steam has to be closed.** Steam reads `shortcuts.vdf` on startup and
+  rewrites it from memory on exit, so anything written into a running client is
+  lost. gamedrop waits for Steam to close rather than killing it, and re-reads
+  the file afterwards.
+- **Every write is backed up** to a timestamped copy next to the file,
+  `shortcuts.vdf.bak.20261216-143005`. To undo a change, close Steam and copy the
+  backup over the file.
+- **Writes are atomic**: a temporary file, then a rename, so an interrupted
+  write never leaves a half-written file.
+
+## Troubleshooting
+
+- **The game does not start.** Check which dependencies the installer reported
+  as failed at the end of the install; it prints a `protontricks <appid> <verb>`
+  line for each. Try them only if the game does not start: some verbs,
+  `dotnet35` above all, break a Proton prefix more often than they fix it.
+- **The prefix is broken.** Delete `compatdata/<appid>`. Proton builds a fresh
+  one on the next launch; the game's files are not in there.
+- **The installer put the game somewhere else.** gamedrop notices an empty
+  install directory and asks for the real path to the game's exe.
+- **"this setup program calls … which wine does not implement".** The installer
+  needs a function wine only stubs out. No Proton build will help; there is
+  nothing gamedrop can do about it.
+
+## Development
+
+```sh
+go test -race ./...
+golangci-lint run ./...
+```
+
+`SPEC.md` (in Russian) holds the design notes: why things are done the way they
+are, and what was tried on a live machine and did not work.
+
+Releases are built by [GoReleaser](https://goreleaser.com) when a `v*` tag is
+pushed:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
