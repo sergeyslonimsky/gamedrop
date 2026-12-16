@@ -98,32 +98,10 @@ func cmdPatch(args []string) error {
 	// ── verify ──────────────────────────────────────────────────────────
 	// As with install: everything that can stop us is checked before the first
 	// setup program starts, not halfway through the third.
-	if _, err := exec.LookPath("umu-run"); err != nil {
-		return errors.New("umu-run is not in PATH — there is nothing to run the setup program with")
-	}
-	if !dirExists(filepath.Join(compatData, "pfx")) {
-		return fmt.Errorf("%s has no prefix yet (%s) — start it from Steam once so Proton "+
-			"creates one, then run patch again", target.Name, compatData)
-	}
-	if pid, busy := steam.PrefixUser(compatData); busy {
-		return fmt.Errorf("%s is running in its prefix (pid %d) — quit the game first: "+
-			"two wine sessions on one prefix break it", target.Name, pid)
-	}
-
-	protons, err := inst.ProtonTools()
-	if err != nil {
+	if err := checkPrefixFree(target, "patch"); err != nil {
 		return err
 	}
-	cfg, err := compat.Load(inst.ConfigPath())
-	if err != nil {
-		return err
-	}
-	assigned, _ := compat.Get(cfg, target.AppID)
-	var recorded string
-	if m, err := target.marker(); err == nil {
-		recorded = m.Proton
-	}
-	proton, warning, err := patchProton(protons, po.proton, assigned.Name, recorded)
+	proton, warning, err := ses.gameProton(target, po.proton)
 	if err != nil {
 		return err
 	}
@@ -216,14 +194,51 @@ func cmdPatch(args []string) error {
 	return nil
 }
 
-// patchProton picks the Proton build to run the setup programs with.
+// checkPrefixFree checks what running anything in a game's prefix needs: umu-run
+// to run it with, a prefix that exists, and no game already running in it.
+// cmdName goes into the advice, so it names the command to run again.
+func checkPrefixFree(g game, cmdName string) error {
+	if _, err := exec.LookPath("umu-run"); err != nil {
+		return errors.New("umu-run is not in PATH — there is nothing to run the program with")
+	}
+	if !dirExists(filepath.Join(g.compatData, "pfx")) {
+		return fmt.Errorf("%s has no prefix yet (%s) — start it from Steam once so Proton "+
+			"creates one, then run %s again", g.Name, g.compatData, cmdName)
+	}
+	if pid, busy := steam.PrefixUser(g.compatData); busy {
+		return fmt.Errorf("%s is running in its prefix (pid %d) — quit the game first: "+
+			"two wine sessions on one prefix break it", g.Name, pid)
+	}
+	return nil
+}
+
+// gameProton finds the Proton build the game's prefix belongs to; see
+// prefixProton. The warning, when there is one, is for the user to see.
+func (s *session) gameProton(g game, flagValue string) (steam.Proton, string, error) {
+	protons, err := s.inst.ProtonTools()
+	if err != nil {
+		return steam.Proton{}, "", err
+	}
+	cfg, err := compat.Load(s.inst.ConfigPath())
+	if err != nil {
+		return steam.Proton{}, "", err
+	}
+	assigned, _ := compat.Get(cfg, g.AppID)
+	var recorded string
+	if m, err := g.marker(); err == nil {
+		recorded = m.Proton
+	}
+	return prefixProton(protons, flagValue, assigned.Name, recorded)
+}
+
+// prefixProton picks the Proton build to run something in a game's prefix with.
 //
 // It has to be the build the prefix belongs to. Another one either upgrades the
 // prefix under the game's feet or refuses it outright with "Prefix has an
 // invalid version?!". The authority is config.vdf, which follows whatever the
 // user chose in Steam's interface; the marker only remembers the build at
 // install time, so it comes second.
-func patchProton(protons []steam.Proton, flagValue, assigned, recorded string) (steam.Proton, string, error) {
+func prefixProton(protons []steam.Proton, flagValue, assigned, recorded string) (steam.Proton, string, error) {
 	if flagValue != "" {
 		p, err := findProton(protons, flagValue)
 		if err != nil {
@@ -231,7 +246,7 @@ func patchProton(protons []steam.Proton, flagValue, assigned, recorded string) (
 		}
 		var warning string
 		if assigned != "" && p.Name != assigned {
-			warning = fmt.Sprintf("the game runs on %s; running the setup program on %s may upgrade "+
+			warning = fmt.Sprintf("the game runs on %s; running anything in its prefix on %s may upgrade "+
 				"or break its prefix", assigned, p.Name)
 		}
 		return p, warning, nil

@@ -200,3 +200,47 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	}
 	return res, nil
 }
+
+// Program is something to start inside an existing prefix: a game's launcher or
+// settings tool, an uninstaller, a mod manager.
+type Program struct {
+	// Exe is the program on the host.
+	Exe string
+	// Args go to the program as they are.
+	Args []string
+	// Prefix is the game's prefix; it must already exist.
+	Prefix Prefix
+	// Stdin, Stdout and Stderr are the program's; nil means none.
+	Stdin          io.Reader
+	Stdout, Stderr io.Writer
+}
+
+// Launch runs a program in an existing prefix and waits for it.
+//
+// Unlike Run it creates nothing and watches for nothing: the prefix is the
+// game's, already set up, and the program is not installing anything. The
+// working directory is the program's own, as Steam does for a game: launchers
+// and settings tools open their data files by relative path.
+func Launch(ctx context.Context, p Program) error {
+	if _, err := exec.LookPath("umu-run"); err != nil {
+		return fmt.Errorf("installer: umu-run is not in PATH: %w", err)
+	}
+	if _, err := os.Stat(p.Exe); err != nil {
+		return fmt.Errorf("installer: the program is unreachable: %w", err)
+	}
+	if _, err := os.Stat(p.Prefix.WinePrefix()); err != nil {
+		return fmt.Errorf("installer: the prefix is unreachable: %w", err)
+	}
+	if _, err := os.Stat(p.Prefix.ProtonPath); err != nil {
+		return fmt.Errorf("installer: Proton is unreachable: %w", err)
+	}
+
+	cmd := exec.CommandContext(ctx, "umu-run", append([]string{p.Exe}, p.Args...)...)
+	cmd.Dir = filepath.Dir(p.Exe)
+	cmd.Env = append(os.Environ(), p.Prefix.Env()...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = p.Stdin, p.Stdout, p.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("installer: umu-run failed: %w", err)
+	}
+	return nil
+}

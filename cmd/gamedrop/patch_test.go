@@ -70,7 +70,7 @@ func TestParsePatchArgs(t *testing.T) {
 	}
 }
 
-func TestPatchProton(t *testing.T) {
+func TestPrefixProton(t *testing.T) {
 	t.Parallel()
 
 	protons := []steam.Proton{
@@ -103,7 +103,7 @@ func TestPatchProton(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			p, warning, err := patchProton(protons, tt.flag, tt.assigned, tt.recorded)
+			p, warning, err := prefixProton(protons, tt.flag, tt.assigned, tt.recorded)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 					t.Fatalf("err = %v, want it to mention %q", err, tt.wantErr)

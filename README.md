@@ -87,10 +87,11 @@ examples, and `gamedrop help <command>` prints the same.
 | `remove [flags]` | remove a shortcut, and optionally the prefix and the files |
 | `set-exe [flags]` | point a shortcut at a different executable |
 | `patch [flags] <setup.exe>...` | install a patch or DLC into an installed game |
+| `run [flags] [<program.exe>]` | run a game's launcher, settings tool or uninstaller in its prefix |
 | `version` | print the version |
 
 Commands that act on a game already in the library — `info`, `remove`,
-`set-exe`, `patch` — take it as `-game <appid|name>`. Leave it out and a list
+`set-exe`, `patch`, `run` — take it as `-game <appid|name>`. Leave it out and a list
 to choose from opens. `gamedrop list` shows the appids.
 
 gamedrop keeps no list of games of its own: `list` and `info` read Steam's
@@ -139,6 +140,22 @@ gamedrop patch -game "Torchlight II" ~/Downloads/setup_torchlight_ii_dlc_*.exe
 Several setup programs run one after another. The Proton build is the one the
 game uses. The game must not be running; Steam may stay open. `list` shows
 `+N` next to a game with N patches or DLC installed.
+
+### Launchers and settings tools
+
+Some games keep their settings in a separate launcher — The Witcher 2's
+`Launcher.exe` sets the resolution and the graphics. `run` starts such a
+program in the game's prefix, with the game's Proton build:
+
+```sh
+gamedrop run -game "The Witcher 2" Launcher.exe
+gamedrop run -game "The Witcher 2"               # choose from the game's exe files
+```
+
+The shortcut in Steam stays on the game, so it starts straight away and finds
+the settings the launcher saved. A relative path is looked up in the game's
+directory first; arguments for the program go after `--`. The same works for
+configuration tools, uninstallers and mod managers.
 
 ### Other commands
 

@@ -116,7 +116,8 @@ Columns:
           assigned and the game will start without Proton
   path    the executable the shortcut launches
 
-The appid, or the name, is what -game takes in remove, set-exe and patch.
+The appid, or the name, is what -game takes in info, remove, set-exe, patch
+and run.
 
 Games gamedrop installed that have lost their shortcut are listed after the
 table. A shortcut can go missing while the game stays put: Steam rewrites
@@ -287,6 +288,36 @@ A half-applied patch is undone by its own uninstaller or by reinstalling.`,
 				"gamedrop patch -game 3776912264 -dry-run ~/Downloads/patch_game_1.1_to_1.2.exe",
 			},
 		},
+		{
+			name:    "run",
+			usage:   "gamedrop " + runUsage,
+			summary: "run a program in a game's prefix: a launcher, a settings tool",
+			bind:    func(fs *flag.FlagSet) { new(runOpts).bind(fs) },
+			run:     cmdRun,
+			long: `Starts a program inside the game's own prefix, with the Proton build the game
+runs on, and waits for it to exit.
+
+It is for the other programs a game ships with. Some games keep their settings
+in a separate launcher — The Witcher 2's Launcher.exe sets the resolution and
+the graphics — and others come with a configuration tool, an uninstaller or a
+mod manager. The shortcut in Steam stays on the game itself, so the game starts
+straight away; whatever the launcher saves lands in the prefix or in the game's
+directory, where the game finds it.
+
+The program is named after the flags. A relative path is looked up in the
+game's directory first, then in the current one, so ` + "`run Launcher.exe`" + ` works
+from anywhere. Without a program the executables in the game's directory are
+listed to choose from. Arguments for the program go after --.
+
+The Proton build and the checks are the same as for ` + "`patch`" + `: the build the
+prefix belongs to, a prefix that exists, and the game not running — two wine
+sessions on one prefix break it. Steam may stay open; nothing is written to it.`,
+			examples: []string{
+				"gamedrop run -game \"The Witcher 2\"                 # choose the program from a list",
+				"gamedrop run -game \"The Witcher 2\" Launcher.exe",
+				"gamedrop run -game \"Torchlight II\" ModLauncher.exe -- -nolauncher",
+			},
+		},
 	}
 }
 
@@ -341,7 +372,7 @@ lost. Every write is preceded by a copy of the file into
 ~/.local/share/gamedrop/backups/; the last 20 copies of each file are kept.
 
 Commands that act on a game already in the library — info, remove, set-exe,
-patch — take it as -game <appid|name>. Without -game they show a list to
+patch, run — take it as -game <appid|name>. Without -game they show a list to
 choose from.
 ` + "`gamedrop list`" + ` shows the appids.
 
