@@ -1,0 +1,46 @@
+"Registry"
+{
+	"HKLM"
+	{
+		"Software"
+		{
+			"Valve"
+			{
+				"Steam"
+				{
+					"SteamPID"		"7515"
+					"ClientLauncherType"		"0"
+				}
+			}
+		}
+	}
+	"HKCU"
+	{
+		"Software"
+		{
+			"Valve"
+			{
+				"Steamsteamglobal"
+				{
+					"language"		"english"
+				}
+				"Steam"
+				{
+					"language"		"english"
+					"GamescopeEnableAppTargetRefreshRate2"		"1"
+					"CompletedOOBEStage1"		"1"
+					"CompletedOOBE"		"1"
+					"SourceModInstallPath"		"/var/home/hcpc/.local/share/Steam/steamapps\\sourcemods"
+					"AutoLoginUser"		"testuser"
+					"Rate"		"30000"
+					"AlreadyRetriedOfflineMode"		"0"
+					"CEFGPUBlocklistDisabled"		"1"
+				}
+				"TestApp260460"
+				{
+					"SteamKey"		"5FP-BMEU-CV4J-DLDC-LE33"
+				}
+			}
+		}
+	}
+}
