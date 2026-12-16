@@ -10,7 +10,23 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime/debug"
 )
+
+// version is set at release time: goreleaser passes -X main.version=<tag>.
+var version = "dev"
+
+// versionString reports the release version, or for `go install …@v1.2.3` the
+// module version Go records in the binary. A plain `go build` stays "dev".
+func versionString() string {
+	if version != "dev" {
+		return version
+	}
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		return bi.Main.Version
+	}
+	return version
+}
 
 func main() {
 	err := run(os.Args[1:])
@@ -36,6 +52,9 @@ func run(args []string) error {
 	switch args[0] {
 	case "help", "-h", "--help":
 		return cmdHelp(args[1:])
+	case "version", "--version":
+		fmt.Println("gamedrop", versionString())
+		return nil
 	}
 
 	c, ok := lookupCommand(args[0])

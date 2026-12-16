@@ -296,6 +296,7 @@ Commands:
 
 	b.WriteString(`
   help      show this text, or ` + "`gamedrop help <command>`" + ` for one command
+  version   print the version
 
 Where things go:
 
