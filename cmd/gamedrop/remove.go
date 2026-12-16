@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/sergeyslonimsky/gamedrop/internal/compat"
@@ -57,32 +56,14 @@ func cmdRemove(args []string) error {
 		return err
 	}
 
-	home, err := os.UserHomeDir()
+	ses, err := openSession()
 	if err != nil {
 		return err
 	}
-	inst, err := steam.Open(home)
-	if err != nil {
-		return err
-	}
-	account, err := inst.ActiveAccount()
-	if err != nil {
-		return err
-	}
-
-	shortcutsPath := inst.ShortcutsPath(account)
-	tree, err := shortcut.Load(shortcutsPath)
-	if err != nil {
-		return err
-	}
-
-	list := shortcut.List(tree)
-	if len(list) == 0 {
-		return errors.New("there are no non-Steam shortcuts to remove")
-	}
-	// -yes does not reach the picker: chooseGame then wants the game named,
-	// so nothing is deleted without confirmation unless it was named outright.
-	target, err := chooseGame(list, ro.game, opts{yes: yes})
+	inst, account := ses.inst, ses.account
+	// -yes does not reach the picker: it then wants the game named, so nothing
+	// is deleted without confirmation unless it was named outright.
+	target, err := ses.pickGame(ro.game, yes)
 	if err != nil {
 		return err
 	}
@@ -90,11 +71,9 @@ func cmdRemove(args []string) error {
 	// The directory to delete is the game's root, however deep the executable
 	// sits; the marker that vouches for it may be at the root or, written by an
 	// older gamedrop, next to the executable.
-	gameDir := gameRoot(inst, target.ExePath)
-	mdir, _ := markerDir(inst, target.ExePath)
-	prefixDir := inst.CompatDataPath(target.AppID)
+	gameDir, prefixDir := target.dir, target.compatData
 	shaderDir := inst.ShaderCachePath(target.AppID)
-	removable, why := canRemoveGameDir(inst, gameDir, mdir, target.AppID)
+	removable, why := canRemoveGameDir(inst, gameDir, target.markerAt, target.AppID)
 
 	fmt.Printf("Removing %s (appid %d)\n\n", target.Name, target.AppID)
 	fmt.Println("  shortcut in shortcuts.vdf")
@@ -139,14 +118,14 @@ func cmdRemove(args []string) error {
 		}
 	}
 
-	if err := ensureSteamClosed(home, opts{yes: yes}); err != nil {
+	if err := ses.waitSteamClosed(yes); err != nil {
 		return err
 	}
 
-	if !shortcut.Remove(tree, target.AppID) {
-		return fmt.Errorf("shortcut with appid %d vanished before it could be written", target.AppID)
+	if !shortcut.Remove(ses.tree, target.AppID) {
+		return fmt.Errorf("shortcut with appid %d is gone from shortcuts.vdf — removed in Steam meanwhile?", target.AppID)
 	}
-	backup, err := shortcut.Save(shortcutsPath, tree)
+	backup, err := ses.saveShortcuts()
 	if err != nil {
 		return err
 	}
@@ -221,45 +200,6 @@ func cmdRemove(args []string) error {
 		}
 	}
 	return nil
-}
-
-// findShortcut looks a shortcut up by appid or by name. Names are matched
-// case-insensitively and by substring: typing "Torchlight II" in full is a
-// chore, and an exact match always wins over partial ones.
-func findShortcut(list []shortcut.Shortcut, query string) (shortcut.Shortcut, error) {
-	if id, err := strconv.ParseUint(query, 10, 32); err == nil {
-		for _, s := range list {
-			if s.AppID == uint32(id) {
-				return s, nil
-			}
-		}
-		return shortcut.Shortcut{}, fmt.Errorf("no shortcut with appid %s", query)
-	}
-
-	var matches []shortcut.Shortcut
-	lower := strings.ToLower(query)
-	for _, s := range list {
-		if strings.EqualFold(s.Name, query) {
-			return s, nil
-		}
-		if strings.Contains(strings.ToLower(s.Name), lower) {
-			matches = append(matches, s)
-		}
-	}
-
-	switch len(matches) {
-	case 0:
-		return shortcut.Shortcut{}, fmt.Errorf("no shortcut matching %q", query)
-	case 1:
-		return matches[0], nil
-	default:
-		var names []string
-		for _, s := range matches {
-			names = append(names, fmt.Sprintf("%s (%d)", s.Name, s.AppID))
-		}
-		return shortcut.Shortcut{}, fmt.Errorf("%q matches several shortcuts, use the appid:\n  %s",
-			query, strings.Join(names, "\n  "))
-	}
 }
 
 // canRemoveGameDir decides whether the directory is ours to delete.

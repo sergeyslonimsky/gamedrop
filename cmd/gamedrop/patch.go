@@ -10,14 +10,12 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/sergeyslonimsky/gamedrop/internal/compat"
 	"github.com/sergeyslonimsky/gamedrop/internal/installer"
 	"github.com/sergeyslonimsky/gamedrop/internal/marker"
-	"github.com/sergeyslonimsky/gamedrop/internal/shortcut"
 	"github.com/sergeyslonimsky/gamedrop/internal/steam"
 )
 
@@ -52,13 +50,11 @@ func parsePatchArgs(args []string) (patchOpts, []string, error) {
 		return po, nil, errors.New("expected at least one argument: the setup program of a patch or DLC")
 	}
 
+	if err := flagAmongArgs(fs.Args(), "the setup programs", "patch [flags] <setup.exe>..."); err != nil {
+		return po, nil, err
+	}
 	setups := make([]string, 0, fs.NArg())
 	for _, arg := range fs.Args() {
-		// Go's flag parsing stops at the first non-flag, so a flag after the
-		// paths would otherwise surface as "cannot find …/-game".
-		if strings.HasPrefix(arg, "-") {
-			return po, nil, fmt.Errorf("%q comes after the setup programs: flags go first", arg)
-		}
 		p, err := resolveExe(arg)
 		if err != nil {
 			return po, nil, err
@@ -81,40 +77,23 @@ func cmdPatch(args []string) error {
 		return err
 	}
 
-	home, err := os.UserHomeDir()
+	ses, err := openSession()
 	if err != nil {
 		return err
 	}
-	inst, err := steam.Open(home)
-	if err != nil {
-		return err
-	}
-	account, err := inst.ActiveAccount()
-	if err != nil {
-		return err
-	}
-
-	tree, err := shortcut.Load(inst.ShortcutsPath(account))
-	if err != nil {
-		return err
-	}
-	list := shortcut.List(tree)
-	if len(list) == 0 {
-		return errors.New("there are no non-Steam shortcuts: install the game first")
-	}
-	target, err := chooseGame(list, po.game, opts{})
+	inst := ses.inst
+	target, err := ses.pickGame(po.game, false)
 	if err != nil {
 		return err
 	}
 
-	gameDir := gameRoot(inst, target.ExePath)
+	gameDir, compatData := target.dir, target.compatData
 	// Where the marker is, which is not always gameDir; without one, gameDir
 	// stands in and recordPatch reports there is nothing to record into.
-	mdir, ok := markerDir(inst, target.ExePath)
-	if !ok {
+	mdir := target.markerAt
+	if mdir == "" {
 		mdir = gameDir
 	}
-	compatData := inst.CompatDataPath(target.AppID)
 
 	// ── verify ──────────────────────────────────────────────────────────
 	// As with install: everything that can stop us is checked before the first
@@ -141,7 +120,7 @@ func cmdPatch(args []string) error {
 	}
 	assigned, _ := compat.Get(cfg, target.AppID)
 	var recorded string
-	if m, err := marker.Read(mdir); err == nil {
+	if m, err := target.marker(); err == nil {
 		recorded = m.Proton
 	}
 	proton, warning, err := patchProton(protons, po.proton, assigned.Name, recorded)
@@ -316,23 +295,6 @@ func recordPatch(gameDir string, appID uint32, setup string) {
 	if err := marker.Write(gameDir, m); err != nil {
 		fmt.Fprintf(os.Stderr, "warning: the patch is not recorded: %v\n", err)
 	}
-}
-
-// markerDir finds the directory that holds a game's marker.
-//
-// install writes it to the game's root. Older versions wrote it next to the
-// executable, which for games keeping theirs in Binaries/ or bin/x64 is below
-// the root, so that is looked at second. The root goes first: if both exist,
-// the one at the root is the newer. Presence of the file is enough here: a
-// corrupt marker is still the game's, and Read reports it to whoever goes on to
-// use it.
-func markerDir(inst *steam.Install, exePath string) (string, bool) {
-	for _, dir := range []string{gameRoot(inst, exePath), filepath.Dir(exePath)} {
-		if _, err := os.Stat(marker.Path(dir)); err == nil {
-			return dir, true
-		}
-	}
-	return "", false
 }
 
 // dirState is a cheap fingerprint of a directory tree: enough to tell whether a

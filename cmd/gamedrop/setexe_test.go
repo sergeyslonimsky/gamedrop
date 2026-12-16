@@ -23,7 +23,7 @@ var sample = []shortcut.Shortcut{
 func TestChooseGameNeedsAnArgumentWithoutTerminal(t *testing.T) {
 	t.Parallel()
 
-	_, err := chooseGame(sample, "", opts{yes: true})
+	_, err := chooseGame(sample, "", true, nil)
 	if err == nil {
 		t.Fatal("a game was chosen with no argument and no terminal")
 	}
@@ -81,7 +81,7 @@ func TestGameFlagEverywhere(t *testing.T) {
 func TestChooseGameByArgument(t *testing.T) {
 	t.Parallel()
 
-	got, err := chooseGame(sample, "3776912264", opts{yes: true})
+	got, err := chooseGame(sample, "3776912264", true, nil)
 	if err != nil {
 		t.Fatalf("by appid: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestChooseGameByArgument(t *testing.T) {
 		t.Errorf("chose %q", got.Name)
 	}
 
-	got, err = chooseGame(sample, "dark souls", opts{yes: true})
+	got, err = chooseGame(sample, "dark souls", true, nil)
 	if err != nil {
 		t.Fatalf("by name: %v", err)
 	}
@@ -108,7 +108,7 @@ func TestChooseExeHonoursFlag(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := chooseExe("/nowhere", want, opts{yes: true})
+	got, err := chooseExe("/nowhere", want, true)
 	if err != nil {
 		t.Fatalf("chooseExe: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestChooseExeRejectsMissingFile(t *testing.T) {
 	t.Parallel()
 
 	missing := filepath.Join(t.TempDir(), "not-here.exe")
-	if _, err := chooseExe("/nowhere", missing, opts{yes: true}); err == nil {
+	if _, err := chooseExe("/nowhere", missing, true); err == nil {
 		t.Error("a nonexistent executable was accepted")
 	}
 }
@@ -136,7 +136,7 @@ func TestChooseExeNeedsFlagWithoutTerminal(t *testing.T) {
 	if err := writeFile(t, filepath.Join(dir, "Game.exe")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := chooseExe(dir, "", opts{yes: true}); err == nil {
+	if _, err := chooseExe(dir, "", true); err == nil {
 		t.Error("an executable was chosen with no terminal and no -exe")
 	}
 }

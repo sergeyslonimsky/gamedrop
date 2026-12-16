@@ -102,7 +102,7 @@ func (m gamesModel) View() tea.View {
 			state = styleError.Render("!")
 		}
 
-		name := fmt.Sprintf("%-28s", truncateRunes(g.Name, 28))
+		name := fmt.Sprintf("%-28s", Truncate(g.Name, 28))
 		if i == m.idx {
 			name = styleFocus.Render(name)
 		}
@@ -111,7 +111,7 @@ func (m gamesModel) View() tea.View {
 			cursor(i == m.idx), state, mark,
 			name,
 			styleDim.Render(fmt.Sprintf("%-11d", g.AppID)),
-			styleDim.Render(truncateRunes(g.Exe, 40)))
+			styleDim.Render(Truncate(g.Exe, 40)))
 	}
 
 	if end < len(m.items) {
@@ -124,7 +124,8 @@ func (m gamesModel) View() tea.View {
 	return tea.NewView(b.String())
 }
 
-func truncateRunes(s string, n int) string {
+// Truncate cuts s to n runes, marking the cut with an ellipsis.
+func Truncate(s string, n int) string {
 	r := []rune(s)
 	if len(r) <= n {
 		return s
