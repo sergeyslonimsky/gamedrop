@@ -34,15 +34,16 @@ func Load(path string) (*vdf.Map, error) {
 	return root, nil
 }
 
-// Save writes the tree out after taking a backup, and returns the backup path.
+// Save writes the tree out after taking a backup into b, and returns the
+// backup path.
 //
 // Steam has to be closed for this: it rewrites the file from memory on exit and
 // would wipe our entry. The check does not live here — it belongs to the
 // caller, who should verify it immediately before calling.
-func Save(path string, root *vdf.Map) (backup string, err error) {
+func Save(path string, root *vdf.Map, b atomicfile.Backups) (backup string, err error) {
 	data, err := root.MarshalBinary()
 	if err != nil {
 		return "", fmt.Errorf("shortcut: serialising: %w", err)
 	}
-	return atomicfile.WriteWithBackup(path, data)
+	return atomicfile.WriteWithBackup(path, data, b)
 }

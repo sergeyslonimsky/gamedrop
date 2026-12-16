@@ -129,18 +129,18 @@ func cmdRemove(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("shortcuts.vdf: shortcut removed (backup %s)\n", filepath.Base(backup))
+	fmt.Printf("shortcuts.vdf: shortcut removed%s\n", backupNote(backup))
 
 	cfg, err := compat.Load(inst.ConfigPath())
 	if err != nil {
 		return err
 	}
 	if compat.Remove(cfg, target.AppID) {
-		cfgBackup, err := compat.Save(inst.ConfigPath(), cfg)
+		cfgBackup, err := ses.saveConfig(cfg)
 		if err != nil {
 			return err
 		}
-		fmt.Printf("config.vdf:    entry removed (backup %s)\n", filepath.Base(cfgBackup))
+		fmt.Printf("config.vdf:    entry removed%s\n", backupNote(cfgBackup))
 	}
 
 	// Directories go last: if anything above fails, the files are still there

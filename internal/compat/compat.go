@@ -54,12 +54,12 @@ func Load(path string) (*vdf.Map, error) {
 // against a live 33 KB config.vdf — with no changes in the tree the file does
 // not move by a single byte. Parsing does drop comments, but config.vdf has
 // none.
-func Save(path string, root *vdf.Map) (backup string, err error) {
+func Save(path string, root *vdf.Map, b atomicfile.Backups) (backup string, err error) {
 	data, err := root.MarshalText()
 	if err != nil {
 		return "", fmt.Errorf("compat: serialising: %w", err)
 	}
-	return atomicfile.WriteWithBackup(path, data)
+	return atomicfile.WriteWithBackup(path, data, b)
 }
 
 // Set assigns a compatibility tool to a game. The key is the unsigned appid as

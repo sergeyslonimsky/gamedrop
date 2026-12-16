@@ -192,7 +192,7 @@ func cmdInstall(args []string, addOnly bool) error {
 	if err != nil {
 		return finishFailed(o.yes, &plan, err)
 	}
-	fmt.Printf("shortcuts.vdf: %s (backup %s)\n", upsertVerb(created), filepath.Base(backup))
+	fmt.Printf("shortcuts.vdf: %s%s\n", upsertVerb(created), backupNote(backup))
 
 	cfg, err := compat.Load(inst.ConfigPath())
 	if err != nil {
@@ -201,11 +201,11 @@ func cmdInstall(args []string, addOnly bool) error {
 	if err := compat.Set(cfg, appID, compat.Mapping{Name: proton.Name}); err != nil {
 		return finishFailed(o.yes, &plan, err)
 	}
-	cfgBackup, err := compat.Save(inst.ConfigPath(), cfg)
+	cfgBackup, err := ses.saveConfig(cfg)
 	if err != nil {
 		return finishFailed(o.yes, &plan, err)
 	}
-	fmt.Printf("config.vdf:    %s assigned (backup %s)\n", proton.Name, filepath.Base(cfgBackup))
+	fmt.Printf("config.vdf:    %s assigned%s\n", proton.Name, backupNote(cfgBackup))
 
 	// The marker is what later tells our directories from everyone else's.
 	// Without it `remove -files` refuses to delete anything, so a failure here

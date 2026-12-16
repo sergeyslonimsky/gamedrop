@@ -116,7 +116,7 @@ func cmdSetExe(args []string) error {
 		return err
 	}
 
-	fmt.Printf("\nshortcuts.vdf: executable updated (backup %s)\n", filepath.Base(backup))
+	fmt.Printf("\nshortcuts.vdf: executable updated%s\n", backupNote(backup))
 	fmt.Printf("new: %s\n", newExe)
 	fmt.Printf("\n✓ Done. appid %d is unchanged, so the prefix stays with the game.\n", target.AppID)
 	return nil

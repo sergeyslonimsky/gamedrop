@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/sergeyslonimsky/gamedrop/internal/atomicfile"
+	"github.com/sergeyslonimsky/gamedrop/internal/compat"
 	"github.com/sergeyslonimsky/gamedrop/internal/marker"
 	"github.com/sergeyslonimsky/gamedrop/internal/pathutil"
 	"github.com/sergeyslonimsky/gamedrop/internal/shortcut"
@@ -26,6 +28,8 @@ type session struct {
 	// tree is shortcuts.vdf as last read. Writes go into it and out through
 	// saveShortcuts.
 	tree *vdf.Map
+	// backups takes a copy of every Steam file before it is overwritten.
+	backups atomicfile.Backups
 }
 
 func openSession() (*session, error) {
@@ -46,6 +50,7 @@ func openSession() (*session, error) {
 		inst:          inst,
 		account:       account,
 		shortcutsPath: inst.ShortcutsPath(account),
+		backups:       atomicfile.DefaultBackups(home),
 	}
 	if err := s.reload(); err != nil {
 		return nil, err
@@ -81,7 +86,25 @@ func (s *session) shortcuts() []shortcut.Shortcut { return shortcut.List(s.tree)
 
 // saveShortcuts writes shortcuts.vdf after taking a backup, and returns the
 // backup's path.
-func (s *session) saveShortcuts() (string, error) { return shortcut.Save(s.shortcutsPath, s.tree) }
+func (s *session) saveShortcuts() (string, error) {
+	return shortcut.Save(s.shortcutsPath, s.tree, s.backups)
+}
+
+// saveConfig writes config.vdf after taking a backup, and returns the
+// backup's path.
+func (s *session) saveConfig(cfg *vdf.Map) (string, error) {
+	return compat.Save(s.inst.ConfigPath(), cfg, s.backups)
+}
+
+// backupNote is the line that tells where the copy of a just-written file
+// went: the way back if the write turns out wrong. Empty when there was no
+// file to copy.
+func backupNote(path string) string {
+	if path == "" {
+		return ""
+	}
+	return "\n               backup " + path
+}
 
 // game is a shortcut together with the places that belong to it.
 type game struct {

@@ -310,7 +310,8 @@ trouble is to delete compatdata, and that must not take the game with it.
 
 Before changing Steam's files, gamedrop waits for Steam to be closed — Steam
 rewrites shortcuts.vdf from memory on exit, so a write into a running client is
-lost. Every write is preceded by a timestamped backup next to the file.
+lost. Every write is preceded by a copy of the file into
+~/.local/share/gamedrop/backups/; the last 20 copies of each file are kept.
 
 Commands that act on a game already in the library — remove, set-exe, patch —
 take it as -game <appid|name>. Without -game they show a list to choose from.

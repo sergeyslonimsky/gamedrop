@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sergeyslonimsky/gamedrop/internal/atomicfile"
 	"github.com/sergeyslonimsky/gamedrop/internal/vdf"
 )
 
@@ -311,16 +312,13 @@ func TestSaveMakesBackupAndWritesAtomically(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Upsert: %v", err)
 	}
-	if _, err := Save(path, root); err != nil {
+	backup, err := Save(path, root, atomicfile.Backups{Dir: t.TempDir(), Keep: 1})
+	if err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 
 	// The backup holds exactly what was there before the write.
-	backups, _ := filepath.Glob(path + ".bak.*")
-	if len(backups) != 1 {
-		t.Fatalf("%d backups, want 1", len(backups))
-	}
-	saved, err := os.ReadFile(backups[0])
+	saved, err := os.ReadFile(backup)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +360,7 @@ func TestSaveWithoutChangesIsByteIdentical(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Save(path, root); err != nil {
+	if _, err := Save(path, root, atomicfile.Backups{Dir: t.TempDir(), Keep: 1}); err != nil {
 		t.Fatal(err)
 	}
 

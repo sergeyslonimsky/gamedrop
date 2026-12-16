@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -66,7 +67,7 @@ func TestWritePreservesMode(t *testing.T) {
 	}
 }
 
-func TestBackup(t *testing.T) {
+func TestBackupsSave(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
@@ -75,13 +76,21 @@ func TestBackup(t *testing.T) {
 	if err := os.WriteFile(path, orig, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	b := Backups{Dir: filepath.Join(t.TempDir(), "backups"), Keep: DefaultKeep}
 
-	dst, err := Backup(path)
+	dst, err := b.Save(path)
 	if err != nil {
-		t.Fatalf("Backup: %v", err)
+		t.Fatalf("Save: %v", err)
 	}
 	if dst == "" {
 		t.Fatal("backup path is empty")
+	}
+	// Into gamedrop's directory, under the original's path — not next to it.
+	if want := filepath.Join(b.Dir, path); filepath.Dir(dst) != want {
+		t.Errorf("backup in %s, want %s", filepath.Dir(dst), want)
+	}
+	if leftovers, _ := filepath.Glob(path + ".*"); len(leftovers) != 0 {
+		t.Errorf("copies left next to the original: %v", leftovers)
 	}
 	got, err := os.ReadFile(dst)
 	if err != nil {
@@ -96,12 +105,89 @@ func TestBackup(t *testing.T) {
 	}
 }
 
+// Old copies go, the newest Keep stay, and nothing that is not a copy of this
+// file is touched.
+func TestBackupsPrune(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "config.vdf")
+	if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	b := Backups{Dir: t.TempDir(), Keep: 3}
+	dir, err := b.dirFor(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	// Five older copies, plus files that only look related.
+	for _, name := range []string{
+		"config.vdf.20260101-100000.000",
+		"config.vdf.20260102-100000.000",
+		"config.vdf.20260103-100000.000",
+		"config.vdf.20260104-100000.000",
+		"config.vdf.20260105-100000.000",
+		"config.vdf.notes",
+		"README",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("old"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	newest, err := b.Save(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	want := []string{
+		"README",
+		"config.vdf.20260104-100000.000",
+		"config.vdf.20260105-100000.000",
+		filepath.Base(newest),
+		"config.vdf.notes",
+	}
+	slices.Sort(want)
+	if !slices.Equal(names, want) {
+		t.Errorf("left %v, want %v", names, want)
+	}
+}
+
+func TestDefaultBackups(t *testing.T) {
+	// Not parallel: it sets an environment variable.
+	t.Setenv("XDG_DATA_HOME", "")
+	if got := DefaultBackups("/home/u").Dir; got != "/home/u/.local/share/gamedrop/backups" {
+		t.Errorf("default = %s", got)
+	}
+	t.Setenv("XDG_DATA_HOME", "/data")
+	if got := DefaultBackups("/home/u").Dir; got != "/data/gamedrop/backups" {
+		t.Errorf("with XDG_DATA_HOME = %s", got)
+	}
+	// A relative XDG_DATA_HOME is invalid by the spec and ignored.
+	t.Setenv("XDG_DATA_HOME", "relative/dir")
+	if got := DefaultBackups("/home/u").Dir; got != "/home/u/.local/share/gamedrop/backups" {
+		t.Errorf("with a relative XDG_DATA_HOME = %s", got)
+	}
+}
+
 // On a first write there is nothing to copy, and that is not an error: the user
 // may have no non-Steam games and therefore no shortcuts.vdf.
 func TestBackupMissingFileIsNotAnError(t *testing.T) {
 	t.Parallel()
 
-	dst, err := Backup(filepath.Join(t.TempDir(), "no-such-file.vdf"))
+	b := Backups{Dir: t.TempDir(), Keep: DefaultKeep}
+	dst, err := b.Save(filepath.Join(t.TempDir(), "no-such-file.vdf"))
 	if err != nil {
 		t.Errorf("Backup of a missing file returned an error: %v", err)
 	}
@@ -119,7 +205,8 @@ func TestWriteWithBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	backup, err := WriteWithBackup(path, []byte("after"))
+	b := Backups{Dir: t.TempDir(), Keep: DefaultKeep}
+	backup, err := WriteWithBackup(path, []byte("after"), b)
 	if err != nil {
 		t.Fatalf("WriteWithBackup: %v", err)
 	}
@@ -130,10 +217,27 @@ func TestWriteWithBackup(t *testing.T) {
 	if got, _ := os.ReadFile(backup); string(got) != "before" {
 		t.Errorf("backup = %q, want \"before\"", got)
 	}
+}
 
-	matches, _ := filepath.Glob(path + ".bak.*")
-	if len(matches) != 1 {
-		t.Errorf("%d backups, want 1", len(matches))
+// No copy, no write: a backup that cannot be taken stops the write.
+func TestWriteWithBackupNeedsTheBackup(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "config.vdf")
+	if err := os.WriteFile(path, []byte("before"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// A file where the backup directory should be.
+	blocker := filepath.Join(t.TempDir(), "backups")
+	if err := os.WriteFile(blocker, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := WriteWithBackup(path, []byte("after"), Backups{Dir: blocker, Keep: 1}); err == nil {
+		t.Fatal("the write went ahead without a backup")
+	}
+	if got, _ := os.ReadFile(path); string(got) != "before" {
+		t.Errorf("file = %q, want it untouched", got)
 	}
 }
 

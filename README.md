@@ -161,9 +161,18 @@ gamedrop edits two of Steam's files: `userdata/<id>/config/shortcuts.vdf` and
   rewrites it from memory on exit, so anything written into a running client is
   lost. gamedrop waits for Steam to close rather than killing it, and re-reads
   the file afterwards.
-- **Every write is backed up** to a timestamped copy next to the file,
-  `shortcuts.vdf.bak.20261216-143005`. To undo a change, close Steam and copy the
-  backup over the file.
+- **Every write is backed up** first. The copies go to
+  `~/.local/share/gamedrop/backups/` (or `$XDG_DATA_HOME/gamedrop/backups/`),
+  under the original file's path, and the last 20 of each file are kept. gamedrop
+  prints where each copy went; to undo a change, close Steam and copy it back:
+
+  ```sh
+  cp ~/.local/share/gamedrop/backups/home/you/.local/share/Steam/userdata/123/config/shortcuts.vdf/shortcuts.vdf.20261216-143005.123 \
+     ~/.local/share/Steam/userdata/123/config/shortcuts.vdf
+  ```
+
+  Builds before the first release left `*.bak.<time>` copies next to Steam's
+  files instead; those can be deleted.
 - **Writes are atomic**: a temporary file, then a rename, so an interrupted
   write never leaves a half-written file.
 

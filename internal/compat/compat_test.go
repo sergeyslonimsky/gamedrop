@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sergeyslonimsky/gamedrop/internal/atomicfile"
 	"github.com/sergeyslonimsky/gamedrop/internal/vdf"
 )
 
@@ -219,7 +220,7 @@ func TestLoadSaveRoundTrip(t *testing.T) {
 	}
 
 	// Saving without changes must not move the file.
-	backup, err := Save(path, root)
+	backup, err := Save(path, root, atomicfile.Backups{Dir: t.TempDir(), Keep: 1})
 	if err != nil {
 		t.Fatalf("Save: %v", err)
 	}
@@ -238,7 +239,7 @@ func TestLoadSaveRoundTrip(t *testing.T) {
 	if err := Set(root, 3980212092, Mapping{Name: "proton_11"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Save(path, root); err != nil {
+	if _, err := Save(path, root, atomicfile.Backups{Dir: t.TempDir(), Keep: 1}); err != nil {
 		t.Fatal(err)
 	}
 	reloaded, err := Load(path)
