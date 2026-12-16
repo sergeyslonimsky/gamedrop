@@ -135,11 +135,8 @@ func (i *Install) Accounts() ([]Account, error) {
 	}
 
 	var out []scored
-	for _, e := range users.Entries {
-		if e.Kind != vdf.KindMap || e.Map == nil {
-			continue
-		}
-		id64, err := strconv.ParseUint(e.Key, 10, 64)
+	for key, user := range users.Maps() {
+		id64, err := strconv.ParseUint(key, 10, 64)
 		if err != nil {
 			continue
 		}
@@ -147,17 +144,15 @@ func (i *Install) Accounts() ([]Account, error) {
 			SteamID64: id64,
 			ID:        uint32(id64 & 0xFFFFFFFF),
 		}}
-		if n, ok := e.Map.Lookup("AccountName"); ok {
-			a.Name = n.Str
-		}
-		if ts, ok := e.Map.Lookup("Timestamp"); ok {
-			if v, err := strconv.ParseInt(ts.Str, 10, 64); err == nil {
+		a.Name, _ = user.Get[string]("AccountName")
+		if ts, ok := user.Get[string]("Timestamp"); ok {
+			if v, err := strconv.ParseInt(ts, 10, 64); err == nil {
 				a.key = v
 			}
 		}
 		// AutoLogin outweighs any Timestamp: it is Steam stating outright which
 		// account it signs in as.
-		if al, ok := e.Map.Lookup("AutoLogin"); ok && al.Str == "1" {
+		if al, _ := user.Get[string]("AutoLogin"); al == "1" {
 			a.key += 1 << 40
 		}
 		out = append(out, a)

@@ -96,21 +96,15 @@ func Get(root *vdf.Map, appID uint32) (Mapping, bool) {
 	if !ok {
 		return Mapping{}, false
 	}
-	e, ok := mapping.Lookup(key(appID))
-	if !ok || e.Kind != vdf.KindMap || e.Map == nil {
+	entry, ok := mapping.Get[*vdf.Map](key(appID))
+	if !ok {
 		return Mapping{}, false
 	}
 
 	var m Mapping
-	if v, ok := e.Map.Lookup("name"); ok {
-		m.Name = v.Str
-	}
-	if v, ok := e.Map.Lookup("config"); ok {
-		m.Config = v.Str
-	}
-	if v, ok := e.Map.Lookup("priority"); ok {
-		m.Priority = v.Str
-	}
+	m.Name, _ = entry.Get[string]("name")
+	m.Config, _ = entry.Get[string]("config")
+	m.Priority, _ = entry.Get[string]("priority")
 	return m, true
 }
 
@@ -141,12 +135,9 @@ func ToolNames(root *vdf.Map) map[string]bool {
 	if !ok {
 		return names
 	}
-	for _, e := range mapping.Entries {
-		if e.Kind != vdf.KindMap || e.Map == nil {
-			continue
-		}
-		if n, ok := e.Map.Lookup("name"); ok && n.Str != "" {
-			names[n.Str] = true
+	for _, entry := range mapping.Maps() {
+		if n, _ := entry.Get[string]("name"); n != "" {
+			names[n] = true
 		}
 	}
 	return names

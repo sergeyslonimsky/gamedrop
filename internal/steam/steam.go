@@ -108,17 +108,17 @@ func rootFromRegistry(home string) (string, error) {
 	if !ok {
 		return "", errors.New("steam: registry.vdf has no HKCU > Software > Valve > Steam branch")
 	}
-	e, ok := steamKey.Lookup("SourceModInstallPath")
-	if !ok || e.Str == "" {
+	modPath, _ := steamKey.Get[string]("SourceModInstallPath")
+	if modPath == "" {
 		return "", errors.New("steam: registry.vdf has no SourceModInstallPath")
 	}
 
 	// The value looks like <root>/steamapps\sourcemods — the separators are
 	// mixed because the path is assembled from Windows-shaped pieces.
-	p := strings.ReplaceAll(e.Str, `\`, "/")
+	p := strings.ReplaceAll(modPath, `\`, "/")
 	const suffix = "/steamapps/sourcemods"
 	if !strings.HasSuffix(p, suffix) {
-		return "", fmt.Errorf("steam: unexpected SourceModInstallPath %q", e.Str)
+		return "", fmt.Errorf("steam: unexpected SourceModInstallPath %q", modPath)
 	}
 	candidate := strings.TrimSuffix(p, suffix)
 	resolved, err := filepath.EvalSymlinks(candidate)

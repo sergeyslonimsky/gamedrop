@@ -297,11 +297,11 @@ func quoteText(s string) string {
 func (m *Map) Path(keys ...string) (*Map, bool) {
 	cur := m
 	for _, k := range keys {
-		e, ok := cur.Lookup(k)
-		if !ok || e.Kind != KindMap || e.Map == nil {
+		next, ok := cur.Get[*Map](k)
+		if !ok {
 			return nil, false
 		}
-		cur = e.Map
+		cur = next
 	}
 	return cur, true
 }

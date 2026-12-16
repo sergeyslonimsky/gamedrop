@@ -49,18 +49,13 @@ func readLibraries(root string) ([]Library, error) {
 	}
 
 	var libs []Library
-	for _, e := range folders.Entries {
-		if e.Kind != vdf.KindMap || e.Map == nil {
+	for _, folder := range folders.Maps() {
+		p, _ := folder.Get[string]("path")
+		if p == "" {
 			continue
 		}
-		p, ok := e.Map.Lookup("path")
-		if !ok || p.Str == "" {
-			continue
-		}
-		lib := Library{Path: filepath.Clean(p.Str)}
-		if label, ok := e.Map.Lookup("label"); ok {
-			lib.Label = label.Str
-		}
+		lib := Library{Path: filepath.Clean(p)}
+		lib.Label, _ = folder.Get[string]("label")
 		libs = append(libs, lib)
 	}
 	if len(libs) == 0 {
@@ -123,14 +118,11 @@ func (l Library) InstallDirOwner(slug string) (string, error) {
 		if !ok {
 			continue
 		}
-		dir, ok := state.Lookup("installdir")
-		if !ok || !strings.EqualFold(dir.Str, slug) {
+		dir, _ := state.Get[string]("installdir")
+		if !strings.EqualFold(dir, slug) {
 			continue
 		}
-		appID := ""
-		if e, ok := state.Lookup("appid"); ok {
-			appID = e.Str
-		}
+		appID, _ := state.Get[string]("appid")
 		if appID == "" {
 			appID = strings.TrimSuffix(strings.TrimPrefix(filepath.Base(path), "appmanifest_"), ".acf")
 		}

@@ -174,47 +174,36 @@ func List(root *vdf.Map) []Shortcut {
 		return nil
 	}
 	var out []Shortcut
-	for _, e := range list.Entries {
-		if e.Kind != vdf.KindMap || e.Map == nil {
-			continue
-		}
-		id, ok := entryAppID(e.Map)
+	for _, entry := range list.Maps() {
+		id, ok := entryAppID(entry)
 		if !ok {
 			continue
 		}
 		s := Shortcut{AppID: id}
-		if v, ok := e.Map.Lookup("AppName"); ok {
-			s.Name = v.Str
-		}
-		if v, ok := e.Map.Lookup("Exe"); ok {
-			s.ExePath = strings.Trim(v.Str, `"`)
-		}
-		if v, ok := e.Map.Lookup("StartDir"); ok {
-			s.StartDir = strings.Trim(v.Str, `"`)
-		}
+		s.Name, _ = entry.Get[string]("AppName")
+		exe, _ := entry.Get[string]("Exe")
+		s.ExePath = strings.Trim(exe, `"`)
+		dir, _ := entry.Get[string]("StartDir")
+		s.StartDir = strings.Trim(dir, `"`)
 		out = append(out, s)
 	}
 	return out
 }
 
 func find(list *vdf.Map, appID uint32) *vdf.Map {
-	for _, e := range list.Entries {
-		if e.Kind != vdf.KindMap || e.Map == nil {
-			continue
-		}
-		if id, ok := entryAppID(e.Map); ok && id == appID {
-			return e.Map
+	for _, entry := range list.Maps() {
+		if id, ok := entryAppID(entry); ok && id == appID {
+			return entry
 		}
 	}
 	return nil
 }
 
+// entryAppID reads a shortcut's appid. Steam stores it as a signed int32; the
+// bits are the unsigned appid that names compatdata.
 func entryAppID(m *vdf.Map) (uint32, bool) {
-	e, ok := m.Lookup("appid")
-	if !ok || e.Kind != vdf.KindInt32 {
-		return 0, false
-	}
-	return uint32(e.Int), true
+	id, ok := m.Get[int32]("appid")
+	return uint32(id), ok
 }
 
 // nextKey picks the key for a new entry: the lowest free number rather than
