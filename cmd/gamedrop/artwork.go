@@ -71,9 +71,54 @@ func cmdArtwork(args []string) error {
 		return err
 	}
 	fmt.Printf("%s (appid %d)\n", target.Name, target.AppID)
+	if err := ses.addArtwork(target.Shortcut, o, kinds); err != nil {
+		return err
+	}
+	fmt.Println("\n✓ Done.")
+	return nil
+}
 
-	dir := ses.inst.GridDir(ses.account)
-	plan := planArtwork(dir, target.AppID, shortcut.IconPath(ses.tree, target.AppID), kinds, o.force)
+// offerArtwork is the last step of install and add: it asks whether to download
+// the pictures, or with -artwork does so unasked. Steam is closed at that point
+// anyway, so the icon goes in with the rest.
+//
+// Nothing here fails the install: the game is in the library already, and the
+// artwork can be added at any time.
+func (s *session) offerArtwork(sc shortcut.Shortcut, wanted, yes bool) {
+	plan := planArtwork(s.inst.GridDir(s.account), sc.AppID, shortcut.IconPath(s.tree, sc.AppID), artwork.Kinds(), false)
+	if len(plan.fetch) == 0 && plan.icon == "" {
+		return // installed over itself, with the artwork still there
+	}
+	later := fmt.Sprintf("gamedrop artwork -game %d", sc.AppID)
+
+	if !wanted {
+		if !interactive(yes) {
+			return
+		}
+		if _, err := artworkKey(); err != nil {
+			// Without a key the answer to a yes would be a refusal.
+			fmt.Printf("\nCovers and the icon can be added with: %s\n", later)
+			return
+		}
+		ok, err := tui.Confirm("Download the cover, hero, logo and icon for the library?")
+		if err != nil || !ok {
+			fmt.Printf("\nTo add them later: %s\n", later)
+			return
+		}
+	}
+
+	fmt.Println("\n── artwork ──")
+	if err := s.addArtwork(sc, artworkOpts{yes: yes}, artwork.Kinds()); err != nil {
+		fmt.Fprintf(os.Stderr, "warning: artwork: %v\n", err)
+		fmt.Fprintf(os.Stderr, "         the game itself is installed; to try again: %s\n", later)
+	}
+}
+
+// addArtwork downloads the pictures of these kinds that the game lacks, or all
+// of them with -force, and gives them to Steam.
+func (s *session) addArtwork(sc shortcut.Shortcut, o artworkOpts, kinds []artwork.Kind) error {
+	dir := s.inst.GridDir(s.account)
+	plan := planArtwork(dir, sc.AppID, shortcut.IconPath(s.tree, sc.AppID), kinds, o.force)
 	for _, k := range plan.kept {
 		fmt.Printf("  %-8s kept, already there (-force replaces it)\n", k)
 	}
@@ -85,7 +130,7 @@ func cmdArtwork(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pictures, failed, err := fetchArtwork(ctx, o, target.Name, plan.fetch)
+	pictures, failed, err := fetchArtwork(ctx, o, sc.Name, plan.fetch)
 	if err != nil {
 		return err
 	}
@@ -102,7 +147,7 @@ func cmdArtwork(args []string) error {
 	// everything as it was.
 	_, newIcon := pictures[artwork.Icon]
 	if newIcon || plan.icon != "" {
-		if err := ses.waitSteamClosed(o.yes); err != nil {
+		if err := s.waitSteamClosed(o.yes); err != nil {
 			return fmt.Errorf("%w\nonly the icon needs that: -only capsule,wide,hero,logo works with Steam open", err)
 		}
 	}
@@ -113,7 +158,7 @@ func cmdArtwork(args []string) error {
 		if !ok {
 			continue
 		}
-		path, err := artwork.Save(dir, target.AppID, k, p)
+		path, err := artwork.Save(dir, sc.AppID, k, p)
 		if err != nil {
 			return err
 		}
@@ -126,23 +171,22 @@ func cmdArtwork(args []string) error {
 	}
 
 	if icon != "" {
-		if !shortcut.SetIcon(ses.tree, target.AppID, icon) {
-			return fmt.Errorf("shortcut with appid %d is gone from shortcuts.vdf — removed in Steam meanwhile?", target.AppID)
+		if !shortcut.SetIcon(s.tree, sc.AppID, icon) {
+			return fmt.Errorf("shortcut with appid %d is gone from shortcuts.vdf — removed in Steam meanwhile?", sc.AppID)
 		}
-		backup, err := ses.saveShortcuts()
+		backup, err := s.saveShortcuts()
 		if err != nil {
 			return err
 		}
 		fmt.Printf("shortcuts.vdf: icon updated%s\n", backupNote(backup))
 	}
 
-	if steam.CheckRunning(ses.home).Running {
+	if steam.CheckRunning(s.home).Running {
 		fmt.Println("Restart Steam if the new artwork does not show up.")
 	}
 	if failed > 0 {
-		return fmt.Errorf("%d picture(s) could not be downloaded; run the command again to retry", failed)
+		return fmt.Errorf("%d picture(s) could not be downloaded", failed)
 	}
-	fmt.Println("\n✓ Done.")
 	return nil
 }
 

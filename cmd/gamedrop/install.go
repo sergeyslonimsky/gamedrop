@@ -29,6 +29,7 @@ type opts struct {
 	name    string
 	proton  string
 	exePath string
+	artwork bool
 	yes     bool
 	dryRun  bool
 }
@@ -45,6 +46,7 @@ func (o *opts) bind(fs *flag.FlagSet, addOnly bool) {
 	if !addOnly {
 		fs.StringVar(&o.exePath, "exe", "", "`path` to the game exe once installed, skipping the picker")
 	}
+	fs.BoolVar(&o.artwork, "artwork", false, "download the covers and the icon without asking")
 	fs.BoolVar(&o.yes, "yes", false, "take defaults and ask nothing")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "work out the plan, print it, change nothing")
 }
@@ -179,12 +181,13 @@ func cmdInstall(args []string, addOnly bool) error {
 		return finishFailed(o.yes, &plan, err)
 	}
 
-	created, err := shortcut.Upsert(ses.tree, shortcut.Shortcut{
+	entry := shortcut.Shortcut{
 		AppID:    appID,
 		Name:     name,
 		ExePath:  gameExe,
 		StartDir: filepath.Dir(gameExe),
-	})
+	}
+	created, err := shortcut.Upsert(ses.tree, entry)
 	if err != nil {
 		return finishFailed(o.yes, &plan, err)
 	}
@@ -231,6 +234,9 @@ func cmdInstall(args []string, addOnly bool) error {
 	plan.Commit()
 
 	reportDeps(appID, gameDir, failedDeps)
+
+	// Before the closing line, which tells the user to start Steam.
+	ses.offerArtwork(entry, o.artwork, o.yes)
 
 	fmt.Println()
 	fmt.Printf("✓ Done. Start Steam — %q is in your library.\n", name)

@@ -115,15 +115,16 @@ library, the directory and the Proton build. Then:
    on the clipboard; for InnoSetup installers it is also filled in for you —
    check that the wizard shows it;
 3. you pick the game's executable from what was installed;
-4. the shortcut and the Proton assignment are written to Steam.
+4. the shortcut and the Proton assignment are written to Steam;
+5. gamedrop offers to download the game's [artwork](#artwork).
 
-Steam has to be closed for the last step, and gamedrop waits for you to close
+Steam has to be closed for the last two steps, and gamedrop waits for you to close
 it. If the install fails or you interrupt it, whatever it created is offered
 for removal.
 
 Without a terminal, or with `-yes`, nothing is asked: the name comes from
 `-name` or the installer, the Proton build from `-proton` or the newest stable
-one.
+one. Artwork is then downloaded only with `-artwork`.
 
 ```sh
 gamedrop install -dry-run ~/Downloads/setup.exe          # show the plan only
@@ -163,7 +164,8 @@ configuration tools, uninstallers and mod managers.
 ### Artwork
 
 A non-Steam game shows up in the library as a grey tile. `artwork` gives it the
-vertical and horizontal covers, the hero, the logo and the icon:
+vertical and horizontal covers, the hero, the logo and the icon. `install` and
+`add` offer the same at the end; for a game already in the library:
 
 ```sh
 gamedrop artwork -game "Torchlight II"

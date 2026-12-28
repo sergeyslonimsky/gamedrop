@@ -63,6 +63,10 @@ waits for you to close it rather than killing anything.
 If the install fails or you interrupt it, whatever was created is offered for
 removal. Directories that already existed are never touched.
 
+Once the game is in the library, gamedrop offers to download its covers, hero,
+logo and icon, as ` + "`gamedrop artwork`" + ` does. -artwork does it without asking;
+with -yes alone the step is skipped.
+
 DLC and patches that come as separate setup programs go in afterwards, with
 ` + "`gamedrop patch`" + `.`,
 			examples: []string{
@@ -92,7 +96,8 @@ version block, another has none at all, and a third reports the launcher's own
 name rather than the game's.
 
 Since the game's directory is already decided, the library and directory are not
-asked about.`,
+asked about. At the end gamedrop offers to download the game's artwork, as after
+an install; -artwork does it without asking.`,
 			examples: []string{
 				"gamedrop add -name \"Quake\" ~/Games/quake/quake.exe",
 				"gamedrop add ~/Games/portable/game.exe",
