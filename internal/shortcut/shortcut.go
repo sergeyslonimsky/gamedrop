@@ -145,6 +145,35 @@ func Upsert(root *vdf.Map, s Shortcut) (created bool, err error) {
 	return true, nil
 }
 
+// IconPath returns the shortcut's icon field; empty when it has none.
+func IconPath(root *vdf.Map, appID uint32) string {
+	list, ok := root.Path("shortcuts")
+	if !ok {
+		return ""
+	}
+	entry := find(list, appID)
+	if entry == nil {
+		return ""
+	}
+	icon, _ := entry.Get[string]("icon")
+	return strings.Trim(icon, `"`)
+}
+
+// SetIcon points the shortcut's icon field at a picture. It reports false when
+// there is no such shortcut.
+func SetIcon(root *vdf.Map, appID uint32, path string) bool {
+	list, ok := root.Path("shortcuts")
+	if !ok {
+		return false
+	}
+	entry := find(list, appID)
+	if entry == nil {
+		return false
+	}
+	entry.SetString("icon", path)
+	return true
+}
+
 // Remove deletes a shortcut by appid and renumbers the rest: Steam expects the
 // keys "0", "1", "2"… to run without gaps.
 func Remove(root *vdf.Map, appID uint32) bool {

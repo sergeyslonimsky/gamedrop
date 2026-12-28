@@ -4,6 +4,8 @@ import (
 	"flag"
 	"fmt"
 	"strings"
+
+	"github.com/sergeyslonimsky/gamedrop/internal/artwork"
 )
 
 // command describes one subcommand for both dispatch and help, so the two
@@ -116,8 +118,8 @@ Columns:
           assigned and the game will start without Proton
   path    the executable the shortcut launches
 
-The appid, or the name, is what -game takes in info, remove, set-exe, patch
-and run.
+The appid, or the name, is what -game takes in info, remove, set-exe, patch,
+run and artwork.
 
 Games gamedrop installed that have lost their shortcut are listed after the
 table. A shortcut can go missing while the game stays put: Steam rewrites
@@ -190,8 +192,9 @@ game buried in vendor and hash directories. gamedrop leaves it alone: sifting
 through somebody's cache to delete files by name is a poor trade for the space
 it would free, and Steam prunes it on its own.
 
-Nothing else under userdata is touched either. The only file gamedrop writes
-there is shortcuts.vdf, and always with a backup.
+Nothing else under userdata is touched either. gamedrop writes only two things
+there: shortcuts.vdf, always with a backup, and the pictures ` + "`artwork`" + `
+downloads.
 
 Deleting the game files takes positive proof that gamedrop installed them:
 
@@ -319,6 +322,49 @@ sessions on one prefix break it. Steam may stay open; nothing is written to it.`
 			},
 		},
 		{
+			name:    "artwork",
+			usage:   "gamedrop artwork [flags]",
+			summary: "download a game's cover, hero, logo and icon",
+			bind:    func(fs *flag.FlagSet) { new(artworkOpts).bind(fs) },
+			run:     cmdArtwork,
+			long: `Finds the pictures Steam shows for a game and sets them on the shortcut:
+
+  capsule  the vertical cover in the library
+  wide     the horizontal cover
+  hero     the background of the game's page
+  logo     the title drawn over the hero
+  icon     the small picture in the list
+
+Official pictures go first. Covers and heroes come from the game's page in the
+Steam store; logos and icons from the ones SteamGridDB marks as official, then
+from the store. Where there is nothing official — the game is not sold on
+Steam, say — the first picture in SteamGridDB's own ranking is taken. Animated,
+adult and joke pictures are left out.
+
+The game is looked up on SteamGridDB by the shortcut's name. A single exact
+match is taken as is; otherwise the candidates are listed to choose from, or,
+with -yes, printed with their ids for -id. -search looks for another title.
+
+Pictures the game already has are kept, since they may have been chosen by
+hand. -force replaces them, with no copy of the old ones.
+
+SteamGridDB needs an API key. Release builds of gamedrop carry one; a build from
+source does not. A key of your own goes first: create one, for free, at
+` + artwork.KeyURL + ` and put it in
+~/.config/gamedrop/steamgriddb.key, or in $` + artworkKeyEnv + `. The key is
+sent to SteamGridDB only.
+
+Steam has to be closed for the icon, which is a field in shortcuts.vdf. The
+other pictures are files of their own and can be added while Steam runs; it may
+need a restart to show them.`,
+			examples: []string{
+				"gamedrop artwork",
+				"gamedrop artwork -game \"Torchlight II\"",
+				"gamedrop artwork -game \"Torchlight II\" -only hero,logo -force",
+				"gamedrop artwork -game 3776912264 -search \"Hotline Miami\"",
+			},
+		},
+		{
 			name:    "self-update",
 			usage:   "gamedrop self-update [flags]",
 			summary: "replace gamedrop with the newest release",
@@ -393,8 +439,8 @@ lost. Every write is preceded by a copy of the file into
 ~/.local/share/gamedrop/backups/; the last 20 copies of each file are kept.
 
 Commands that act on a game already in the library — info, remove, set-exe,
-patch, run — take it as -game <appid|name>. Without -game they show a list to
-choose from.
+patch, run, artwork — take it as -game <appid|name>. Without -game they show a
+list to choose from.
 ` + "`gamedrop list`" + ` shows the appids.
 
 Run any command with -h for its flags and examples.
@@ -442,7 +488,7 @@ func renderFlags(c command) string {
 		if len(left) > width {
 			width = len(left)
 		}
-		if f.DefValue != "" && f.DefValue != "false" {
+		if f.DefValue != "" && f.DefValue != "false" && f.DefValue != "0" {
 			usage += fmt.Sprintf(" (default %s)", f.DefValue)
 		}
 		rows = append(rows, row{left, usage})

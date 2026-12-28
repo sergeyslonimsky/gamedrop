@@ -89,12 +89,13 @@ examples, and `gamedrop help <command>` prints the same.
 | `set-exe [flags]` | point a shortcut at a different executable |
 | `patch [flags] <setup.exe>...` | install a patch or DLC into an installed game |
 | `run [flags] [<program.exe>]` | run a game's launcher, settings tool or uninstaller in its prefix |
+| `artwork [flags]` | download a game's cover, hero, logo and icon |
 | `self-update` | replace gamedrop with the newest release |
 | `version` | print the version |
 
 Commands that act on a game already in the library — `info`, `remove`,
-`set-exe`, `patch`, `run` — take it as `-game <appid|name>`. Leave it out and a list
-to choose from opens. `gamedrop list` shows the appids.
+`set-exe`, `patch`, `run`, `artwork` — take it as `-game <appid|name>`. Leave it
+out and a list to choose from opens. `gamedrop list` shows the appids.
 
 gamedrop keeps no list of games of its own: `list` and `info` read Steam's
 files and the `.gamedrop.json` in each game's directory, so they cannot drift
@@ -159,6 +160,29 @@ the settings the launcher saved. A relative path is looked up in the game's
 directory first; arguments for the program go after `--`. The same works for
 configuration tools, uninstallers and mod managers.
 
+### Artwork
+
+A non-Steam game shows up in the library as a grey tile. `artwork` gives it the
+vertical and horizontal covers, the hero, the logo and the icon:
+
+```sh
+gamedrop artwork -game "Torchlight II"
+gamedrop artwork -game "Torchlight II" -only hero,logo -force   # replace these two
+```
+
+Official pictures from the Steam store and [SteamGridDB](https://www.steamgriddb.com)
+go first; where there are none, SteamGridDB's best-ranked ones are used. Artwork
+the game already has is kept unless `-force` is given.
+
+SteamGridDB needs an API key. Release builds carry one, so there is nothing to
+set up; a build from source (`go install`) needs yours. Create it for free in
+your [profile](https://www.steamgriddb.com/profile/preferences) and put it in
+`~/.config/gamedrop/steamgriddb.key` or in `$STEAMGRIDDB_API_KEY`. Your own key
+always goes before the built-in one.
+
+Steam has to be closed for the icon only; `-only capsule,wide,hero,logo` works
+with Steam open.
+
 ### Other commands
 
 ```sh
@@ -190,7 +214,7 @@ deletes a directory it cannot prove it created.
 ## Safety
 
 gamedrop edits two of Steam's files: `userdata/<id>/config/shortcuts.vdf` and
-`config/config.vdf`.
+`config/config.vdf`. `artwork` also adds pictures to `userdata/<id>/config/grid/`.
 
 - **Steam has to be closed.** Steam reads `shortcuts.vdf` on startup and
   rewrites it from memory on exit, so anything written into a running client is

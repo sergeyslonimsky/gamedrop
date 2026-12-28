@@ -36,6 +36,12 @@ func (i *Install) ShortcutsPath(a Account) string {
 	return filepath.Join(i.UserDataDir(a), "config", "shortcuts.vdf")
 }
 
+// GridDir is where Steam looks for the account's custom artwork. It may not
+// exist yet.
+func (i *Install) GridDir(a Account) string {
+	return filepath.Join(i.UserDataDir(a), "config", "grid")
+}
+
 // UserDataPaths lists everything under userdata that belongs to one shortcut:
 // the artwork Steam and its plugins store, the library metadata cache, and the
 // per-game directory if Steam made one.
@@ -50,7 +56,7 @@ func (i *Install) UserDataPaths(a Account, appID uint32) []string {
 
 	var out []string
 	for _, dir := range []string{
-		filepath.Join(base, "config", "grid"),
+		i.GridDir(a),
 		filepath.Join(base, "config", "librarycache"),
 	} {
 		matches, err := filepath.Glob(filepath.Join(dir, id+"*"))

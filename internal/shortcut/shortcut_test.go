@@ -341,6 +341,25 @@ func TestSaveMakesBackupAndWritesAtomically(t *testing.T) {
 	}
 }
 
+func TestSetIcon(t *testing.T) {
+	t.Parallel()
+
+	root := loadFixture(t)
+	target := List(root)[0]
+	if !SetIcon(root, target.AppID, "/grid/1_icon.png") {
+		t.Fatal("the shortcut was not found")
+	}
+	if got := IconPath(root, target.AppID); got != "/grid/1_icon.png" {
+		t.Errorf("icon = %q", got)
+	}
+	if got := List(root)[0]; got != target {
+		t.Errorf("the rest of the shortcut changed: %+v, was %+v", got, target)
+	}
+	if SetIcon(root, 1, "x") {
+		t.Error("an icon was set on a shortcut that does not exist")
+	}
+}
+
 // Saving without changes must produce a byte-identical file, otherwise every
 // run of the tool would touch shortcuts.vdf for nothing.
 func TestSaveWithoutChangesIsByteIdentical(t *testing.T) {
